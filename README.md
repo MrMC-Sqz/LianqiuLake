@@ -8,6 +8,31 @@
 
 ![黄昏从东侧望向贝壳厅、拱桥和沿湖列车](assets/preview.jpg)
 
+## 沿着园路散步
+
+按 **M** 打开地图，选择下方的金色地标。手机上点「园区地图」，再点同名按钮。以下链接也可以直接进入步行视角。
+
+| 位置 | 沿途看点 |
+| --- | --- |
+| [湖岸弯道](https://mrmc-sqz.github.io/LianqiuLake/#garden-bend) | 沿铁轨走向跨线连廊，石板和路缘随弯道转向 |
+| [临湖水榭](https://mrmc-sqz.github.io/LianqiuLake/#garden-pier) | 从 B 区木栈道走进挑檐下，隔湖望向贝壳厅。另一处水榭有圆形格窗 |
+| [水巷拱桥](https://mrmc-sqz.github.io/LianqiuLake/#garden-canal) | 跨过内河，走向水镇站的连廊 |
+| [溪上白桥](https://mrmc-sqz.github.io/LianqiuLake/#garden-creek) | 从 E 区石阶的上端穿过溪流，顺坡回到森林小镇 |
+| [林间小院](https://mrmc-sqz.github.io/LianqiuLake/#garden-grove) | 进弧形围合的木座小院，沿主路往南还有圆角三角形的低墙 |
+| [银色雕塑](https://mrmc-sqz.github.io/LianqiuLake/#garden-silver) | 在 F8 旁观察金属曲面，沿暖色步道走向水边 |
+
+![从水镇栈道看临湖水榭和对岸的贝壳厅](assets/waterside-pier.jpg)
+
+园路参考[华建集团环境院公布的 A、B、E、F 组团设计和现场照片](https://m.thepaper.cn/baijiahao_30276510)。F 区采用暖色拼铺，E 区使用浅色石板夹灰色跳色砖。B 区水巷保留木铺面，石桥和溪桥按各自的拱线行走。水榭的开间、栈道和桥的落点、E 区小院内部和坐席均按模型空间推定。三角围合的真实用途未知。雕塑的形状和金属反光是程序化近似。
+
+![湖边步道的转弯与石材铺装](assets/lake-walk.jpg)
+
+## 渲染与性能
+
+步道在弯角处用相切的圆弧过渡，沿坡面按地形三角形裁切。固定的屋瓦、栏杆和窗框合并绘制，按视角排除画面外的整组物体。细小圆柱和球体在远处按投影误差简化，靠近时恢复细节。支持 WebGL 2 的浏览器会检测湖面是否可见。视角静止且看不到水面时，间歇复查倒影，转动视角后恢复实时绘制。分辨率、抗锯齿、阴影贴图及倒影尺寸保持不变。
+
+在同一台电脑上用 Chrome 无头模式、1024 × 576 视口、62° 视场角比较 `227eaf7` 与本版。湖面、水巷、F 区广场、沿湖弯道、A 区和 E 区六段移动镜头各跑两轮，每段预热 14 帧，再采样 48 帧。平均帧间隔从 12.1 毫秒降到 8.7 毫秒，含倒影的绘制调用减少约 27%，提交的三角形减少约 16%。A、E 两段的帧间隔均在 6 毫秒左右。实际速度会随设备、窗口大小和刷新率变化。
+
 ## 从列车看园区
 
 [从春笋站看右侧窗](https://mrmc-sqz.github.io/LianqiuLake/#ride-E-right)，先看水面和坡上的砖楼，再穿过红砖拱廊到广场站。想看转弯和道岔，可以[从贝壳站看前窗](https://mrmc-sqz.github.io/LianqiuLake/#ride-H)。[沿线对照表](ROUTE.md)列出了八段行程的实拍时间和模型取舍。
@@ -108,6 +133,7 @@
 
 - `layout.js` 保存建筑轮廓、岸线、主路与轨道布点。
 - `terrain.js` 根据岸线、轨道和分区建立地形网格，计算楼宇基座、贴坡铺装和楼梯高度。
+- `paths.js` 按弧长铺设石板路和木栈道，`courtyards.js` 构建小型园林建筑、步桥和雕塑。
 - `grounds.js` 与 `bridges.js` 负责岸线、道路、桥梁和可行走表面。
 - `architecture.js`、`lakeside.js`、`town.js` 分别构建楼群、两座曲面展厅和水镇。
 - `westCourt.js` 建造 F 区楼群、广场、草坡与站房两翼。

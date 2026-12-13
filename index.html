@@ -46,8 +46,9 @@
 <div id="toast" role="status"></div>
 <button id="restore" class="glass" title="显示界面 H"></button>
 <dialog id="guide">
- <div class="dialogTitle"><div><h2>园区地图</h2><small>点地标或空白处定位，也可点下方站名进入站房</small></div><button class="close" aria-label="关闭"></button></div>
+ <div class="dialogTitle"><div><h2>园区地图</h2><small>点地图定位，或选择下方的小景和车站</small></div><button class="close" aria-label="关闭"></button></div>
  <div id="atlas"><div id="layoutMap"><canvas id="map" width="2000" height="760"></canvas></div></div>
+ <div id="gardenList" aria-label="园中小景"></div>
  <div id="stationList" aria-label="直达车站"></div>
  <div class="legend"><span><i></i>当前位置</span><span><i></i>环湖列车</span><span class="reliefKey">低地<em></em>高地</span><button id="overview" title="切换全园俯瞰 V">全园俯瞰</button></div>
 </dialog>
@@ -70,6 +71,7 @@
 <script src="atmosphere.js"></script>
 <script src="layout.js"></script>
 <script src="grounds.js"></script>
+<script src="paths.js"></script>
 <script src="terrain.js"></script>
 <script src="bridges.js"></script>
 <script src="lakeside.js"></script>
@@ -82,6 +84,7 @@
 <script src="stations.js"></script>
 <script src="westCourt.js"></script>
 <script src="lineside.js"></script>
+<script src="courtyards.js"></script>
 <script src="gardens.js"></script>
 <script src="interface.js"></script>
 <script src="transit.js"></script>

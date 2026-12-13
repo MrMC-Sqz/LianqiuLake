@@ -73,13 +73,13 @@ function town(){
  for(let [x,z,w,d,f,angle] of row){
   const p=rectPoly(x,z,w+.2,d+.2,angle);
   polyBlock(p,0,2.55+f*3.46+2.4);footprints.push({poly:p,col:'#637478'});
-  parent=new T.Group();scene.add(parent);
-  parent.position.set(x,0,z);parent.rotation.y=angle;
+  // Transform the repeating parts once so neighbouring houses can share a draw.
+  localFrame=new T.Matrix4().makeRotationY(angle).setPosition(x,0,z);
   box(0,1.16,0,w+4.4,2.61,d+3.6,0x93765d,planks);
-  house(0,0,w,d,f);parent=scene
+  house(0,0,w,d,f);localFrame=null
  }
  const lane=[[1249,531],[1229,532],[1206,535],[1206,550],[1192,565],[1192,580],[1174,599],[1151,619],[1129,623],[1115,641],[1093,636]];
- for(let i=1;i<lane.length;i++)link(lane[i-1],lane[i],5,2.55,0x9c7655,planks);
+ boardwalk(lane,5,2.55,0x9c7655);
  // Low galleries edging the island and the footbridges to the shore.
  for(const [a,b] of [[[1195,515],[1208,517]],[[1186,537],[1186,550]],[[1160,616],[1171,611]],[[1194,563],[1203,555]],[[1129,620],[1148,616]]]){
   const L=hypot(a[0]-b[0],a[1]-b[1]),nx=(b[1]-a[1])/L,nz=(a[0]-b[0])/L;

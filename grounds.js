@@ -3,8 +3,20 @@ const ground=2.4;
 const crossings=[],infill=[];
 const slate=0x546270,ivory=0xf3e6cb,limestone=0xd7cabc,bronze=0x61442f,iron=0x344345,gilt=0xe6b774,cream=0xffe5ad,redwood=0x813e28;
 const obstacles=[],footprints=[],walkways=[],streets=[],treePlan=[],flowerPlan=[];
+// Window seats, railings and trees add thousands of small colliders.
+// During a walk only test the cells touched by the player's footprint.
+const obstacleCells=new Map();
+function registerObstacle(o){
+ obstacles.push(o);
+ for(let u=floor((o.x-o.w)/20);u<=floor((o.x+o.w)/20);u++)
+  for(let v=floor((o.z-o.d)/20);v<=floor((o.z+o.d)/20);v++){
+   const key=u*256+v;
+   if(!obstacleCells.has(key))obstacleCells.set(key,[]);
+   obstacleCells.get(key).push(o)
+  }
+}
 function block(x,z,w,d,base=0,top=80){
- obstacles.push({x,z,w:w/2,d:d/2,base,top})
+ registerObstacle({x,z,w:w/2,d:d/2,base,top})
 }
 function platform(x,z,w,d,y=ground,mat=paving,col=limestone){
  box(x,y-.3,z,w,.6,d,col,mat);
@@ -36,10 +48,17 @@ function nearby(loop,x,z,r){
  return loop.some((a,i)=>distToSegment(x,z,a,loop[(i+1)%loop.length])<r)
 }
 function polyBlock(poly,base,top){
- const [a,b,c,d]=bounds(poly);obstacles.push({poly,x:(a+c)/2,z:(b+d)/2,w:(c-a)/2,d:(d-b)/2,base,top})
+ const [a,b,c,d]=bounds(poly);registerObstacle({poly,x:(a+c)/2,z:(b+d)/2,w:(c-a)/2,d:(d-b)/2,base,top})
 }
 function obstructed(x,y,z,r=.38){
- return obstacles.some(o=>abs(o.x-x)<o.w+r&&abs(o.z-z)<o.d+r&&y>o.base&&y<o.top&&(!o.poly||nearby(o.poly,x,z,r)))
+ for(let u=floor((x-r)/20);u<=floor((x+r)/20);u++)
+  for(let v=floor((z-r)/20);v<=floor((z+r)/20);v++){
+   const items=obstacleCells.get(u*256+v);
+   if(!items)continue;
+   for(const o of items)
+    if(abs(o.x-x)<o.w+r&&abs(o.z-z)<o.d+r&&y>o.base&&y<o.top&&(!o.poly||nearby(o.poly,x,z,r)))return true
+  }
+ return false
 }
 function landHere(x,z){
  return infill.some(p=>x>757&&x<937&&contains(p,x,z))||districts.some(({bounds:[a,b,c,d],loops})=>x>=a&&x<=c&&z>=b&&z<=d&&contains(loops[0],x,z)&&!loops.slice(1).some(h=>contains(h,x,z)))
@@ -56,7 +75,20 @@ function hillAt(x,z){
  if(z>442&&z<482&&x>1012&&x<1195)return max(bankHeight(x,z,lakeBanks[0]),bankHeight(x,z,lakeBanks[1]));
  return surfaceY(x,z)
 }
+const gardenDecks=[];
+function gardenFloor(x,z){
+ for(const d of gardenDecks){
+  if(x>=d.l&&x<=d.r&&z>=d.b&&z<=d.f)return d.height(x,z)
+ }
+}
+function gardenDeck(x,z,w,d,height){
+ gardenDecks.push({l:x-w/2,r:x+w/2,b:z-d/2,f:z+d/2,height})
+}
+function gardenClear(x,z,margin=0){
+ return hypot(x-322.75,z-386.36)<3.9+margin||gardenDecks.some(d=>x>=d.l-margin&&x<=d.r+margin&&z>=d.b-margin&&z<=d.f+margin)
+}
 function floorAt(x,z,eye=0){
+ const garden=gardenFloor(x,z);if(garden!==undefined)return garden;
  const station=stationFloor(x,z,eye);
  if(station!==undefined)return station;
  if(z>432&&z<434.04&&((x>=1051&&x<=1079)||(x>=1163&&x<=1190)))return surfaceY(x,432)+.12;
@@ -75,10 +107,11 @@ function floorAt(x,z,eye=0){
 }
 function shapeFloor(poly,y,col,mat=solid,holes=[]){
  const pts=l=>l.map(([x,z])=>new T.Vector2(x,-z));
- const shape=new T.Shape(pts(poly));
- for(let h of holes)shape.holes.push(new T.Path(pts(h)));
- const obj=mesh(new T.ShapeGeometry(shape),col,mat,false);
- obj.rotation.x=-PI/2;obj.position.y=y
+ const ring=pts(poly),inner=holes.map(pts);
+ const idx=T.ShapeUtils.triangulateShape(ring,inner);
+ const vertices=[];
+ for(const loop of [ring,...inner])for(const pt of loop)vertices.push(pt.x,y,-pt.y);
+ surface(vertices,idx.flat(),col,mat,false)
 }
 function outline(poly,y,w,h,color,mt=solid){
  poly.forEach(([x,z],i)=>{
@@ -88,6 +121,9 @@ function outline(poly,y,w,h,color,mt=solid){
 }
 function link(a,b,w,y=2.52,col=limestone,mat=paving){
  bar([a[0],y-.28,a[1]],[b[0],y-.28,b[1]],w,.56,col,mat);
+ registerBridge(a,b,w,y)
+}
+function registerBridge(a,b,w,y){
  bridges.push({a,b,w,y,minX:min(a[0],b[0])-w,maxX:max(a[0],b[0])+w,minZ:min(a[1],b[1])-w,maxZ:max(a[1],b[1])+w})
 }
 function path(a,b,w=4,col=0xd3caba,mat=paving,y=ground+.035){
@@ -107,15 +143,38 @@ function edgeRail(a,b,y,height=1,col=iron,gap=2.7){
  }
 }
 const warmLights=[];
+// Dark twin-lantern standards beside the hillside walks.
+function twinLamp(x,y,z,h){
+ const top=y+h-.27;
+ cyl(x,top+.34,z,.084,1.06,iron);
+ cyl(x,top+.876,z,.139,.091,bronze);
+ ball(x,top+.993,z,.084,.114,.084,bronze);
+ for(let s of [-1,1]){
+  const X=x+s*.509;
+  rod([x,top-.08,z],[X,top+.366,z],.061,.062,bronze);
+  bar([x,top+.367,z],[X,top+.367,z],.068,.082,iron);
+  cyl(X,top+.405,z,.157,.124,iron);
+  cyl(X,top+.685,z,.152,.49,cream,lightMat);
+  cyl(X,top+.914,z,.209,.076,iron);
+  cyl(X,top+.989,z,.126,.084,bronze);
+  for(let j=0;j<4;j++){
+   const a=(j+.5)*PI/2;
+   box(X+.144*cos(a),top+.685,z+.144*sin(a),.025,.49,.025,iron)
+  }
+  warmLights.push([X,top+.68,z])
+ }
+}
 function lamp(x,z,h=4.3){
- if(inStation(x,z,.61)||onStationPath(x,z,.46))return;
- let y=hillAt(x,z)+.04;warmLights.push([x,y+h+.32,z]);
+ if(inStation(x,z,.61)||onStationPath(x,z,.46)||gardenClear(x,z,.68))return;
+ const y=hillAt(x,z)+.04,area=regionAt(x,z);
  cyl(x,y+.14,z,.23,.28,slate);cyl(x,y+.47,z,.144,.47,iron);cyl(x,y+h*.5,z,.07,h,iron);
+ shade(x,y,z,1.65);block(x,z,.19,.19,0,h+y+.7);
+ if(area==='A'||area==='E')return twinLamp(x,y,z,h);
+ warmLights.push([x,y+h+.32,z]);
  for(let a of [h-.6,h])cyl(x,y+a,z,.165,.085,gilt);
  cyl(x,y+h+.32,z,.198,.65,cream,lightMat);cyl(x,y+h+.68,z,.287,.08,iron);
  for(let a=0;a<4;a++)box(x+.19*cos(a*PI/2),y+h+.3,z+.19*sin(a*PI/2),.023,.65,.024,iron);
- ball(x,y+h+.765,z,.13,.09,.13,gilt);shade(x,y,z,1.65);
- block(x,z,.19,.19,0,h+y+.7)
+ ball(x,y+h+.765,z,.13,.09,.13,gilt)
 }
 function bench(x,z,side=1){
  for(let i=-2;i<=2;i++)box(x,2.94,z+i*.126,2.62,.086,.108,0xa06039);
@@ -152,12 +211,7 @@ function grounds(){
    outline(loop,.21,.63,.67,0x5e6257)
   }
  }
- for(const points of avenues){
-  for(let i=1;i<points.length;i++){
-   path(points[i-1],points[i],4.3,0xd7cdba,paving,2.43);
-   if(i>1)gradeCorner(...points[i-1],2.15)
-  }
- }
+ for(const points of avenues)avenue(points);
  for(let [a,b,w] of [[[277,546],[277,593],6],[[148,508],[124,532],5],[[1101,678],[1127,678],7],[[388,618],[417,618],7],[[969,412],[969,464],6],[[845,476],[882,512],5],[[1128,673],[1130,624],5],[[1311,400],[1340,429],7],[[380,391],[446,409],6],[[473,411],[513,369],5]]){
   link(a,b,w)
  }
@@ -166,12 +220,9 @@ function grounds(){
   link([x-w/2,z],[x+w/2,z],5.6)
  }
  // Above the rail cut, the terrace is reached by two hillside walks and the central stairs.
- path([946,358],[964,358],5,ivory,paving,2.464);
- path([964,358],[956,338],4,ivory,paving,2.464);
- path([956,338],[1020,338],5.6,ivory,paving,2.464);
+ avenue([[946,358],[964,358],[956,338],[1020,338]],4.85,ivory,.064);
  path([1225,362],[1252,362],5.2,ivory,paving,2.464);
- path([216,556],[216,613],4.1,limestone,paving,2.444);
- path([216,613],[221,615],3.5,limestone,paving,2.44);
+ avenue([[216,556],[216,613],[221,615]],4.1,limestone,.044);
  for(let [a,b,w] of [[[1013,358],[1020,358],7],[[1020,358],[1020,339],7],[[1020,339],[1146,339],6],[[1146,339],[1146,362],6],[[1147,362],[1225,362],8],[[1020,358],[1020,411],6],[[1020,405],[1098,405],3.4],[[1141,405],[1217,405],3.4],[[1073,338],[1073,413],6],[[1166,358],[1166,422],6],[[1120,328],[1120,344],10]]){
   path(a,b,w,0xddd0b7,paving,hillY+.04)
  }
@@ -188,14 +239,11 @@ function grounds(){
  for(let x of [1106,1133])path([1119.5,371],[x,390],2.43,ivory,paving,hillY+.08);
  for(let x of [1093,1106,1119.5,1133,1146])path([x,418],[x,439],2.62,ivory,paving,hillY+.13);
  for(let z of [424.5,438.3])path([1079,z],[1163,z],2.64,limestone,paving,hillY+.125);
- for(let i=0;i<40;i++){
-  const a=i*TAU/40,b=(i+1)*TAU/40;
-  path([1051+16*cos(a),410+7*sin(a)],[1051+16*cos(b),410+7*sin(b)],5.5,0xe5ba95,paving,hillY+.064)
- }
+ avenue(Array.from({length:65},(_,i)=>[1051+16*cos(i*TAU/64),410+7*sin(i*TAU/64)]),5.5,0xe5ba95,.064,true);
  path([1048,410],[1055,410],6,0x718342,grass,hillY+.09);
  // Service wing and winding garden paths in the south-east corner.
  const loop=[[1334,721],[1358,701],[1380,701],[1401,686],[1418,694],[1445,684],[1453,659],[1439,646],[1419,659],[1415,678],[1401,686]];
- for(let j=1;j<loop.length;j++)path(loop[j-1],loop[j],2.1,0xc5ba92);
+ avenue(loop,2.1,0xc5ba92);
  path([1460,633],[1456,727],4.4);
  path([1317,727],[1462,727],4.4)
 }

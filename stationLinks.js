@@ -27,12 +27,8 @@ function edgeGuard(st,u,v,U,V,y){
 }
 function outletPath(st,points,w=3.52,tone=0xe2d6c3){
  const xy=points.map(([u,v])=>{const [x,,z]=st.at(u,0,v);return [x,z]});
- for(let i=1;i<xy.length;i++){
-  stationPaths.push({a:xy[i-1],b:xy[i],w});
-  gradePath(xy[i-1],xy[i],w,tone,paving,.068);
-  const [x,z]=xy[i];
-  if(i<xy.length-1)gradePatch(rectPoly(x,z,w,w,st.angle),tone,paving,.073)
- }
+ for(let i=1;i<xy.length;i++)stationPaths.push({a:xy[i-1],b:xy[i],w});
+ promenade(xy,w,tone,.068)
 }
 function stationLink(st){
  if(!st.link)return;
@@ -389,10 +385,8 @@ function forestWalk(st){
  outletPath(st,[[-12,9],[16,9],[32,10],[45,10],[45,20]],4.5);
  const [x,,z]=at(45,0,20);
  const lane=[[x,z],[267,588],[255,571],[243,562],[228,559],[216,561],[216,564]];
- for(let i=1;i<lane.length;i++){
-  stationPaths.push({a:lane[i-1],b:lane[i],w:3.08});
-  gradePath(lane[i-1],lane[i],3.08,0xddd0b7,paving,.076)
- }
+ for(let i=1;i<lane.length;i++)stationPaths.push({a:lane[i-1],b:lane[i],w:3.08});
+ promenade(lane,3.08,0xddd0b7,.076);
  for(let s of [-1,1])part(2.18+s*1.45,4.99,6.95,.063,5.19,.078,bronze,metal);
  panel('溪瀑步道   →',2.18,5.46,6.87,3.18,.58,'#233e38');
  panel('←   春笋站',2.18,5.46,7.02,3.18,.58,'#233e38',undefined,true)

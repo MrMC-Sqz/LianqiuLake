@@ -74,7 +74,40 @@ const water=new T.Mesh(new T.PlaneGeometry(1590,510),new T.ShaderMaterial({
  }`
 }));
 water.rotation.x=-PI/2;water.position.set(790,0,506);scene.add(water);
+// Depth-test the lake after opaque land and walls. A pending GPU result
+// never blocks a frame. Only skip the reflection for the very same view,
+// and refresh periodically in case a passing train uncovered the water.
+water.renderOrder=30;
+const lakeVisibility=(()=>{
+ const gl=renderer.getContext();
+ if(!renderer.capabilities.isWebGL2)return ()=>true;
+ let pending=null,previous=null,recording=false;
+ const world=new T.Matrix4(),projection=new T.Matrix4();
+ const sameView=()=>world.equals(cam.matrixWorld)&&projection.equals(cam.projectionMatrix);
+ const target=gl.ANY_SAMPLES_PASSED_CONSERVATIVE;
+ let refresh=0;
+ water.onBeforeRender=(renderer,scene,camera)=>{
+  if(camera!==cam||pending||clockU.value<refresh&&sameView())return;
+  pending=gl.createQuery();
+  if(!pending)return;
+  world.copy(cam.matrixWorld);projection.copy(cam.projectionMatrix);
+  previous=null;recording=true;gl.beginQuery(target,pending)
+ };
+ water.onAfterRender=()=>{
+  if(recording){gl.endQuery(target);recording=false}
+ };
+ canvas.addEventListener('webglcontextrestored',()=>{pending=previous=null;recording=false;refresh=0});
+ return ()=>{
+  if(pending&&gl.getQueryParameter(pending,gl.QUERY_RESULT_AVAILABLE)){
+   previous=!!gl.getQueryParameter(pending,gl.QUERY_RESULT);
+   gl.deleteQuery(pending);pending=null;refresh=clockU.value+.2
+  }
+  return previous!==false||!sameView()||clockU.value>=refresh||renderer.shadowMap.needsUpdate
+ }
+})();
 function reflectLake(){
+ cam.updateMatrixWorld();
+ if(!lakeVisibility())return;
  // Reflect the eye and crop all geometry below the water with an oblique near plane.
  const dir=cam.getWorldDirection(V());dir.y*=-1;
  mirror.position.copy(cam.position);mirror.position.y*=-1;mirror.up.set(0,-1,0);
@@ -86,6 +119,7 @@ function reflectLake(){
  clip.multiplyScalar(2/clip.dot(q));e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1;e[14]=clip.w;
  mirrorVP.value.multiplyMatrices(p,mirror.matrixWorldInverse);
  water.visible=false;
+ cullScenery(mirror,reflected.height);
  renderer.setRenderTarget(reflected);renderer.render(scene,mirror);
  renderer.setRenderTarget(null);water.visible=true
 }

@@ -46,7 +46,7 @@ function aboveBridge(x,z,margin=0){
 function tree(x,z,height=7.8,tone=pick(foliage),far=false){
  const h=height,y=hillAt(x,z)+.01,width=h*rnd(.29,.435),shape=rnd(.29,.45),bark=pick([0x564233,0x6b5746,0x66584b]);
  if(!far){
-  if(aboveBridge(x,z,width)||westPromenade(x,z,width*.42)||onPassingLine(x,z,width*.5)||inStation(x,z,width*.94)||onStationPath(x,z,.86))return;
+  if(gardenClear(x,z,width*.58)||aboveBridge(x,z,width)||westPromenade(x,z,width*.42)||onPassingLine(x,z,width*.5)||inStation(x,z,width*.94)||onStationPath(x,z,.86))return;
   treePlan.push([x,z,width]);block(x,z,.37,.37,0,y+h*.62);
   shade(x,y,z,width*2.8);
   shade(x,y+.046,z,width*.98);
@@ -65,14 +65,14 @@ function tree(x,z,height=7.8,tone=pick(foliage),far=false){
  }
 }
 function shrub(x,z,r,color){
- if(inStation(x,z,r)||aboveBridge(x,z,r)||onPassingLine(x,z,r))return;
+ if(gardenClear(x,z,r)||inStation(x,z,r)||aboveBridge(x,z,r)||onPassingLine(x,z,r))return;
  const y=hillAt(x,z),height=r*rnd(.55,.96);
  stamp(bushGeom,grass,color,x,y+height*.57,z,r,height,r*.9,rnd(0,PI));
  stamp(crown,leaves,tint(color,1.22),x,y+height*.72,z,r*1.06,height*1.05,r,rnd(0,PI));
  shade(x,y,z,r*3.3)
 }
 function flowers(x,z,r){
- if(inStation(x,z,r)||aboveBridge(x,z,r)||onPassingLine(x,z,r))return;
+ if(gardenClear(x,z,r)||inStation(x,z,r)||aboveBridge(x,z,r)||onPassingLine(x,z,r))return;
  const tone=pick([0xffe99a,0xe99998,0xe0442f,0xffb538,0xefe0db]);
  flowerPlan.push([x,z,r]);shrub(x,z,r,0x628733);
  for(let j=0;j<24;j++){
@@ -408,6 +408,7 @@ function forestCascade(){
  }
 }
 forestCascade();
+upperStream();
 
 // Close the last stretch from the forest steps to the low lakeside promenade.
 // The paving crosses the tram turf just below the railheads.
@@ -462,3 +463,20 @@ function railGarden(){
  }
 }
 railGarden();
+
+// Frame the opening of the garden room with low flowering shrubs.
+{
+ const x=201.6,z=619.6,a=.31;
+ for(const side of [-1,1]){
+  for(let j=0;j<8;j++){
+   const t=a+side*(.8+j*.252),r=4.66+.25*sin(2*j);
+   const X=x+r*cos(t),Z=z+r*sin(t);
+   if(obstructed(X,hillAt(X,Z)+1,Z,.73))continue;
+   shrub(X,Z,.79+.24*cos(1.5*j),j%3?0x557835:0x80923f);
+   if(j%3===0)flowers(X+.384*cos(t),Z+.384*sin(t),.57)
+  }
+ }
+}
+for(const [x,z] of [[198,613.6],[197,624.9],[218.7,634.8],[209,641.4],[226.5,617.6]]){
+ if(!obstructed(x,hillAt(x,z)+1,z,1.32))tree(x,z,6.9,0x789036)
+}

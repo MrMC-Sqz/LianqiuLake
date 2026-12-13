@@ -106,6 +106,16 @@ const places=[
  ['溪瀑步道',212,552,[216,4.12,557,216,14.7,600],'walk'],
  ['水镇坡道',1304,465,[1281,10.62,543,1229,5.6,543.8],'walk']
 ];
+const gardenStops=[
+ ['bend','湖岸弯道',1000,440,[1000,4.12,440,1028,3.31,437]],
+ ['pier','临湖水榭',1156.6,577.67,[1162,4.25,586.7,1156.7,5.23,577.7]],
+ ['canal','水巷拱桥',1229,565.5,[1214,4.12,565.5,1235,5,565.5]],
+ ['creek','溪上白桥',223,608,[216,15.33,607.9,226,14.23,607.9]],
+ ['grove','林间小院',201.6,619.6,[213,15.85,623.2,201.6,15.2,619.6]],
+ ['silver','银色雕塑',322.75,386.36,[327,4.12,393.7,322.75,4.3,386.36]]
+];
+const firstGarden=places.length;
+for(const [,name,x,z,view] of gardenStops)places.push([name,x,z,view,'walk']);
 const mapBase=document.createElement('canvas'),MW=mapBase.width=2000,MH=mapBase.height=760,unitMap=1.27;
 const mapX=x=>MW/2+(x-827)*unitMap,mapZ=z=>MH/2+(z-505)*unitMap;
 // Analytic hill shade and hypsometric colours, using the actual walk mesh.
@@ -147,12 +157,14 @@ function plan(){
  c.lineCap='round';
  for(let p of infill)path2(p,'#bfd5a8');
  relief(c);
- for(let [a,b,w] of streets)path2([a,b],'#f5eed9',w);
+ for(const {curve,w} of promenades)path2(curve.map(p=>[p.x,p.z]),'#f5eed9',w);
  for(const f of flights){
   path2([f.point(0),f.point(f.len)],'#fff6db',f.w);
   for(let k=0;k<f.len;k+=2.4)path2([f.point(k,-f.w*.49),f.point(k,f.w*.49)],'#926e4c',.85)
  }
- path2([[223,563],[224,576],[222,589],[224,599]],'#5a9fac',4);
+ path2([[223,563],[224,576],[222,589],[224,599],[223,611.5]],'#5a9fac',4);
+ path2([[217.6,607.9],[229.2,607.9]],'#fdf9f1',2.9);
+ path2([[1218,565.5],[1240,565.5]],'#fdf9f1',3.9);
  for(const {a,b,w} of bridges)path2([a,b],'#e8cb9a',w);
  for(const {poly,col} of footprints){
   path2(poly.map(([x,z])=>[x+2,z+3]),'#48624478');
@@ -170,6 +182,15 @@ function plan(){
  }
  for(const [i,[title,x,z]] of places.entries()){
   if(i===14)continue;
+  if(i>=firstGarden){
+   const button=document.createElement('button');
+   button.innerHTML=icon('pin')+title;
+   button.onclick=()=>{$('guide').close();go(i)};
+   $('gardenList').appendChild(button);
+   c.beginPath();c.arc(x,z,4.96,0,TAU);c.fillStyle='#986626';c.fill();
+   c.strokeStyle='#fff2c7';c.lineWidth=1.99;c.stroke();
+   continue
+  }
   const button=document.createElement('button');button.className='poi';
   button.innerHTML=icon(i===2?'ride':i>=20?'slope':'pin')+title;
   if(i>=20)button.classList.add('slopePlace');

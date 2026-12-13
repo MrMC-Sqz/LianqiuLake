@@ -81,14 +81,38 @@ function stairAt(x,z){
   if(k>=0&&k<=f.len&&abs(u*f.dz-v*f.dx)<f.w*.5)return f.profile(k)+.168
  }
 }
+// Scan the shore once per terrain row instead of running a full polygon
+// test for every vertex. Same half-open edge test and island order as regionAt.
+function districtGrid(){
+ const {w,h,x:X,z:Z,step}=terrainGrid,ids=new Uint8Array(w*h);
+ for(let v=0;v<h;v++){
+  const z=Z+v*step;
+  for(let j=districts.length-1;j>=0;j--){
+   const {loops,bounds:[,top,,bottom]}=districts[j];
+   if(z<top||z>bottom)continue;
+   const cuts=[];
+   for(const loop of loops.slice(0,2)){
+    for(let i=0,m=loop.length-1;i<loop.length;m=i++){
+     const [a,b]=loop[i],[c,d]=loop[m];
+     if((b>z)!==(d>z))cuts.push((c-a)*(z-b)/(d-b)+a)
+    }
+   }
+   cuts.sort((a,b)=>a-b);
+   const ix=x=>v*w+clamp(Math.ceil((x-X)/step),0,w);
+   for(let i=1;i<cuts.length;i+=2)ids.fill(j+1,ix(cuts[i-1]),ix(cuts[i]))
+  }
+ }
+ return ids
+}
 function buildHeightField(){
+ const ids=districtGrid();
  const {w,h,step,x:X,z:Z}=terrainGrid;
  const bank=distanceGrid(islands.flat().map(p=>p.concat([p[0]])),42);
  const rail=distanceGrid([trackLine],58),under=distanceGrid([spine],33);
  const toes=distanceGrid(crossLinks,30);
  const ridge=(x,z,cx,cz,rx,rz)=>grade(1-((x-cx)/rx)**2-((z-cz)/rz)**2);
  for(let v=0;v<h;v++)for(let u=0;u<w;u++){
-  const x=X+step*u,z=Z+step*v,i=v*w+u,k=regionAt(x,z),r=rail[i],b=bank[i];
+  const x=X+step*u,z=Z+step*v,i=v*w+u,k=contours[ids[i]-1],r=rail[i],b=bank[i];
   if(!k||k==='islet')continue;
   const bay=bayY-ground;
   let rise=0;
@@ -218,7 +242,7 @@ function slicePoly(p,a,b,c){
   const f=point[0]*a+point[1]*b-c;
   if((f<0)!==(d<0)){
    const k=d/(d-f);
-   out.push([mix(prev[0],point[0],k),mix(prev[1],point[1],k)])
+   out.push(prev.map((value,i)=>mix(value,point[i],k)))
   }
   if(f>=0)out.push(point);
   prev=point;d=f
@@ -228,14 +252,17 @@ function slicePoly(p,a,b,c){
 function gradePatch(poly,col,mat,dy=.043,upper=false){
  const key=col+'|'+mat.uuid;
  if(!gradedSurfaces.has(key))gradedSurfaces.set(key,{xyz:[],idx:[],col,mat});
- const {xyz,idx}=gradedSurfaces.get(key),s=terrainGrid.step;
- const [,t,,b]=bounds(poly);
+ const {xyz,idx}=gradedSurfaces.get(key);
+ clipToGround(poly,fan);
  function fan(p){
   if(p.length<3)return;
   const i=xyz.length/3;
   for(const [x,z] of p)xyz.push(x,(upper&&z>=432&&x>=1078&&x<=1164?hillY:surfaceY(x,z))+dy,z);
   for(let j=2;j<p.length;j++)idx.push(i,i+j,i+j-1)
  }
+}
+function clipToGround(poly,fan){
+ const s=terrainGrid.step,[,t,,b]=bounds(poly);
  for(let z=floor(t/s)*s;z<b;z+=s){
   let row=slicePoly(poly,0,1,z);
   if(row.length<3)continue;
@@ -252,6 +279,7 @@ function gradePatch(poly,col,mat,dy=.043,upper=false){
  }
 }
 function gradePath(a,b,w,col,mat,dy,upper=false){
+ if(mat===paving&&w>=1.5)return promenade([a,b],w,col,dy,upper);
  const dx=b[0]-a[0],dz=b[1]-a[1],length=hypot(dx,dz);
  if(length<.005)return;
  const x=-dz*w*.5/length,z=dx*w*.5/length;

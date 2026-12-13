@@ -122,14 +122,35 @@ const soft=new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:
  void main(){vec2 e=abs(2.*coords-1.);float a=max(0.,1.-dot(e,e));gl_FragColor=vec4(.02,.025,.04,.39*a*a);}`});
 const unit=new T.BoxGeometry(),round=new T.SphereGeometry(1,16,10),dome=new T.SphereGeometry(1,48,24),cylinder=new T.CylinderGeometry(1,1,1,12),quad=new T.PlaneGeometry(),low=new T.IcosahedronGeometry(1,0);
 const up=V(0,1,0), tmp=new T.Object3D(), batch=new Map();
-let parent=scene;
+// Keep construction buffers contiguous. Avoid retaining a Matrix4, its
+// elements array and a Color object per railing, branch and window bar.
+const stampColor=new T.Color();
+function reserve(buffer){
+ const next=new Float32Array(buffer.length*2);
+ next.set(buffer);return next
+}
+let parent=scene,localFrame=null;
 function stamp(g,m,color,x,y,z,w,h,d,rot=0,cast=true){
- const key=[parent.id,g.id,m.id,cast,parent===scene?floor(x/180):0,parent===scene?floor(z/180):0].join(':');
- let list=batch.get(key);
- if(!list){list={g,m,parent,cast,transforms:[],colors:[]};batch.set(key,list)}
  tmp.position.set(x,y,z);tmp.scale.set(w,h,d);
  if(typeof rot==='number')tmp.rotation.set(0,rot,0);else tmp.quaternion.copy(rot);
- tmp.updateMatrix();list.transforms.push(tmp.matrix.clone());list.colors.push(C(color))
+ tmp.updateMatrix();
+ if(localFrame)tmp.matrix.premultiply(localFrame);
+ const isFixed=parent===scene,e=tmp.matrix.elements;
+ const radius=g===round?max(w,h,d):max(w,d);
+ const large=g===cylinder&&radius>.39;
+ const cell=g===unit||g===cylinder&&!large?180:238;
+ const key=[parent.id,g.id,m.id,cast,large,isFixed?floor(e[12]/cell):0,isFixed?floor(e[14]/cell):0].join(':');
+ let list=batch.get(key);
+ if(!list){
+  list={g,m,parent,cast,radius,count:0,transforms:new Float32Array(16*16),colors:new Float32Array(3*16)};
+  batch.set(key,list)
+ }
+ const i=list.count++;
+ if(i*16===list.transforms.length){
+  list.transforms=reserve(list.transforms);list.colors=reserve(list.colors)
+ }
+ list.radius=max(list.radius,radius);
+ list.transforms.set(e,i*16);stampColor.set(color??0xffffff).toArray(list.colors,i*3)
 }
 // Keep independent vertex normals at folds and join only small, opaque,
 // static surfaces in the same sector. Transparent panes need depth sorting.
@@ -143,9 +164,11 @@ function bake(){
   mesh(g,0xffffff,mat,cast).material.vertexColors=true
  }
  surfaceBatches.clear();
- for(const {g,m,parent,transforms,colors,cast} of batch.values()){
-  let mesh=new T.InstancedMesh(g,m,transforms.length);
-  transforms.forEach((mat,i)=>{mesh.setMatrixAt(i,mat);mesh.setColorAt(i,colors[i])});
+ for(const {g,m,parent,transforms,colors,cast,radius,count} of batch.values()){
+  const mesh=new T.InstancedMesh(g,m,count);
+  mesh.instanceMatrix.array.set(transforms.subarray(0,count*16));
+  mesh.instanceColor=new T.InstancedBufferAttribute(colors.slice(0,count*3),3);
+  mesh.userData.fixed=parent===scene;mesh.userData.radius=radius;
   mesh.castShadow=cast&&parent===scene;mesh.receiveShadow=m!==soft;parent.add(mesh)
  }
  batch.clear()
@@ -170,11 +193,15 @@ function mesh(geo,c,mat=solid,cast=true){
  const m=mat.clone();
  m.onBeforeCompile=mat.onBeforeCompile;m.customProgramCacheKey=mat.customProgramCacheKey;
  m.color.set(c);m.side=T.DoubleSide;
- const obj=new T.Mesh(geo,m);obj.castShadow=cast;obj.receiveShadow=true;parent.add(obj);return obj
+ const obj=new T.Mesh(geo,m);obj.userData.fixed=parent===scene;obj.castShadow=cast;obj.receiveShadow=true;parent.add(obj);return obj
 }
 function surface(vertices,indices,c,mat=solid,cast=true){
+ if(localFrame){
+  const p=V();
+  for(let i=0;i<vertices.length;i+=3)p.fromArray(vertices,i).applyMatrix4(localFrame).toArray(vertices,i)
+ }
  if(parent===scene&&!mat.transparent&&vertices.length>0&&vertices.length<=1800){
-  const key=[mat.id,cast,floor(vertices[0]/180),floor(vertices[2]/180)].join(':');
+  const key=[mat.id,cast,floor(vertices[0]/232),floor(vertices[2]/232)].join(':');
   let batch=surfaceBatches.get(key);
   if(!batch){
    batch={xyz:[],indices:[],colors:[],mat,cast};
@@ -208,4 +235,45 @@ function textPanel(label,x,y,z,w,h,rot,bg='#193235',color='#fff2cd',font='sans-s
  const map=new T.CanvasTexture(cn);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
  const p=new T.Mesh(quad,new T.MeshBasicMaterial({map,transparent:true}));
  p.position.set(x,y,z);p.rotation.y=rot;p.scale.set(w,h,1);parent.add(p);return p
+}
+// Static objects only. Use a tight box for frustum rejection before Three's
+// sphere test. Shade maps are refreshed from the full, original geometry.
+const staticCells=[],simpleShapes=new Map(),clipMatrix=new T.Matrix4(),viewCone=new T.Frustum();
+function cacheScenery(){
+ // The maximum projected change in the silhouette is bounded by radius *
+ // (1-cos(pi/n)), with a margin for the perspective towards the view edges.
+ simpleShapes.set(cylinder,[new T.CylinderGeometry(1,1,1,6),.14]);
+ simpleShapes.set(trunk,[new T.CylinderGeometry(.49,1,1,5),.20]);
+ simpleShapes.set(round,[new T.SphereGeometry(1,8,6),.12]);
+ for(const obj of scene.children){
+  if(!obj.isMesh||obj===sky||obj===water||!obj.visible)continue;
+  // Only the immutable meshes tagged during construction participate.
+  if(!obj.userData.fixed)continue;
+  obj.updateMatrix();obj.matrixAutoUpdate=false;
+  const geometry=obj.geometry;
+  const bounds=obj.isInstancedMesh?obj:geometry;
+  bounds.computeBoundingBox();bounds.boundingSphere=bounds.boundingBox.getBoundingSphere(new T.Sphere());
+  const box=bounds.boundingBox.clone().applyMatrix4(obj.matrix);
+  const entry={obj,box,geometry};
+  if(simpleShapes.has(geometry)){
+   const [lite,error]=simpleShapes.get(geometry);
+   entry.lite=lite;entry.delta=error*obj.userData.radius
+  }
+  staticCells.push(entry)
+ }
+}
+function cullScenery(camera,pixels){
+ const full=renderer.shadowMap.needsUpdate;
+ const p=camera.projectionMatrix;
+ const scale=pixels*.5*p.elements[5];
+ viewCone.setFromProjectionMatrix(clipMatrix.multiplyMatrices(p,camera.matrixWorldInverse));
+ for(const cell of staticCells){
+  const {obj,box,lite}=cell;
+  obj.visible=full||viewCone.intersectsBox(box);
+  if(!obj.visible||!lite)continue;
+  // Angular error below a fraction of a device pixel. A nearby tree or
+  // handrail anywhere in a group keeps that entire group at full detail.
+  const distance=box.distanceToPoint(camera.position);
+  obj.geometry=!full&&cell.delta*scale<.29*distance?lite:cell.geometry
+ }
 }

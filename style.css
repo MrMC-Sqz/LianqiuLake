@@ -138,3 +138,22 @@ h2{margin:0 0 6px;font-weight:500;font-size:23px;letter-spacing:3px}small{font-s
  #stationList svg{display:none}
 }
 @media(max-width:365px){#stationList svg{display:none}}
+#gardenList{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;flex:none;margin-bottom:8px}
+#gardenList button{background:#f8d19a0d;color:#ffe1ae;border:1px solid #f4cc8b36;border-radius:8px;font-size:13px;padding:7px 1px;gap:5px;white-space:nowrap}
+#gardenList svg{width:14px;height:14px}
+#gardenList button:hover,#gardenList button:focus-visible{background:#f4c88226;border-color:#ffdb96ac}
+@media(max-width:780px){
+ #gardenList{gap:4px}
+ #gardenList button{font-size:12px;gap:3px;padding:6px 1px}
+}
+@media(max-width:590px){#gardenList{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-height:490px){
+ #gardenList{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:5px}
+ #gardenList button{font-size:11px;padding:4px 1px}
+ #gardenList svg{display:none}
+}
+@media(min-width:941px) and (max-height:830px){
+ #guide{padding-block:16px}
+ #atlas{margin:10px 0}
+ #stationList{margin-bottom:9px}
+}
