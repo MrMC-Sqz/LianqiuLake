@@ -213,7 +213,7 @@ function triangularCourt(x,z){
  footprints.push({poly:rim,col:'#acaeaa'});
  for(const [X,Z] of loop(1.14).filter((_,i)=>i%4===0)){
   const h=hillAt(X,Z);
-  ball(X,h+.172,Z,.436,.262,.431,0x65782e,grass);
+  hedge(X,h+.172,Z,.436,.262,.431,0x65782e);
   for(let k=0;k<4;k++){
    const a=k*2.4;
    stamp(low,solid,0xfad267,X+.18*sin(a),h+.409,Z+.19*cos(a),.056,.06,.063)

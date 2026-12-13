@@ -211,7 +211,7 @@ function bridgeConcourse(st){
   part(k,5.42,6.91,.24,5.83,.32,0xb87847,paving,true)
  }
  for(let k=0;k<3;k++)part((r+a)*.5,y+.082*k+.09,5.16,length-.34,.17,3.42-.27*k,0x73934e,grass);
- for(let k=a+.67;k<r;k+=1.06)ball(...at(k,y+.42,4.19),.63,.391,.61,k%3<1?0x5f8036:0x7e923d,grass);
+ for(let k=a+.67;k<r;k+=1.06)hedge(...at(k,y+.42,4.19),.63,.391,.61,k%3<1?0x5f8036:0x7e923d);
  for(let i=0;i<6;i++)part(A,2.432+i*.034,2.13+i*.32,4.35,.072+i*.031,.333,0xded1bb,paving);
  outletPath(st,[[A,1.9],[A,5],[15,5],[13.6,4.64]],4.11);
  outletPath(st,[[A,-6],[A,2]],4.42);
@@ -419,10 +419,10 @@ function streetEntrance(st){
   part(k,base+.748,v+.54,.78,.045,1.05,0x533725);
   for(let j=0;j<6;j++){
    const a=j*2.4;
-   ball(...at(k+.224*sin(a),base+.89+.156*sin(j),v+.54+.32*cos(a)),.26,.215,.27,j%2?0x668841:0x54733d,grass)
+   hedge(...at(k+.224*sin(a),base+.89+.156*sin(j),v+.54+.32*cos(a)),.26,.215,.27,j%2?0x668841:0x54733d)
   }
   if(soft)continue;
   part(k,base+1.14,v+.54,.057,.94,.056,0x61412d,planks);
-  ball(...at(k,base+1.65,v+.54),.431,.392,.454,0x547035,grass)
+  hedge(...at(k,base+1.65,v+.54),.431,.392,.454,0x547035)
  }
 }

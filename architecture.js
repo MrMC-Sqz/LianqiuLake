@@ -373,24 +373,6 @@ buildCampus();arcade();pavilion();quay();
 
 // Western waterside halls, the low island cluster and roof structures.
 function waterfront(){
- // Island pavilions, a belvedere and the taller pale arcaded hall.
- for(let [x,z,w,d,a] of [[374,533,37,10,.72],[386,549,40,11,.72],[410,518,22,10,-.78]]){
-  const tower=x===374;
-  const p=rectPoly(x,z,w,d,a),y=facade('garden',p,ground,tower?3:2,'p');
-  hip(x,z,w+.8,d+.7,y+.35,2.87,tower?0x9f503e:0x9f4534,a);
-  for(let side of [-1,1])for(let j=-5;j<=5;j++){
-   const u=j*w/11,X=x+u*cos(a)+side*(d/2+.89)*sin(a),Z=z-u*sin(a)+side*(d/2+.89)*cos(a);
-   cyl(X,ground+(y-ground)/2,Z,.259,y-ground,ivory);
-   box(X,y-.17,Z,w/11+.01,.57,1.32,ivory,solid,a)
-  }
-  if(tower){
-   facade('spire',rectPoly(x,z,8,8,a),y,2,'a',true);
-   hip(x,z,9,9,y+8.16,2.8,0x937954,a);
-   cyl(x,y+11.34,z,1.36,2.1,ivory);
-   rod([x,y+12,z],[x,y+27,z],.94,.94,0x92723a,metal,new T.ConeGeometry(1,1,12));
-   ball(x,y+27.29,z,.37,.48,.37,gilt,metal)
-  }
- }
  // Roof gardens and inset lanterns vary with the length and orientation of each wing.
  for(let [id,p] of Object.entries(plots)){
   if(id[0]==='A'||id[0]==='F'||['B2','B13','D5','H3','F8','G24','H6','G15','B15','G2','F3','H7','G8','G18','D8','C4','C2','B10','B7','D11'].includes(id)||roofColors[id])continue;

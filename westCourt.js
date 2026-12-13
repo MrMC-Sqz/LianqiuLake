@@ -138,7 +138,7 @@ function squareWalk(){
   const y=hillAt(x,z)+.09;
   box(x,y+.24,z,4.26,.54,1.15,limestone,paving);
   box(x,y+.56,z,4.36,.13,1.22,ivory);
-  for(let i=-2;i<=2;i++)ball(x+.73*i,y+.84,z,.69,.49,.51,i%2?0x6d873e:0x5b7338,grass);
+  for(let i=-2;i<=2;i++)hedge(x+.73*i,y+.84,z,.69,.49,.51,i%2?0x6d873e:0x5b7338);
   block(x,z,4.26,1.15,y,y+1.34)
  }
  // Brick wings cut by deep round arches, the north one with green fabric shades.

@@ -125,7 +125,7 @@ function lakeTerrace(){
  for(const [u,v,w,y] of [[9.71,-4,7.1,roof],[-.2,-2.92,7.8,roof],[-11.2,3.94,5.3,roof],[8.15,4.48,4.14,roof],[9.91,-3.69,4.85,mid],[-.65,3.25,2.8,base],[10,3.24,4,base]]){
   part(u,y+.25,v,w,.493,.76,0xe7e6dc);
   for(let j=.45;j<w;j+=.63){
-   ball(...at(u-w/2+j,y+.69+.085*cos(j),v),.53,.434,.398,j%2<1?0x66823b:0x577342,grass)
+   hedge(...at(u-w/2+j,y+.69+.085*cos(j),v),.53,.434,.398,j%2<1?0x66823b:0x577342)
   }
   wall(u,v,w,.73,y,y+1.96)
  }
@@ -229,7 +229,7 @@ function railQuay(){
   for(let j=0;j<3;j++){
    const b=a+j*TAU/3;
    rod([X+.76*cos(b),3,Z+.656*sin(b)],[X,4.791,Z],.068,.068,0x92724f);
-   ball(X+.672*cos(b),3.13,Z+.407*sin(b),.432,.213,.385,0x628145,grass)
+   hedge(X+.672*cos(b),3.13,Z+.407*sin(b),.432,.213,.385,0x628145)
   }
   // Crown geometry is defined by gardens.js after these architectural parts.
   quayTrees.push([X,Z,a])

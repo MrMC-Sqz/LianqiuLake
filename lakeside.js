@@ -25,82 +25,94 @@ function skinGrid(n,m,fn,color,mat){
 function seam(fn,n,w,c,mat=metal){
  for(let i=0;i<n;i++)rod(fn(i/n),fn((i+1)/n),w,w,c,mat,cylinder,false)
 }
-function rimHall(id,x,z,plan,h){
- plots[id]=plan;
- footprints.push({poly:plan,col:'#eff4f0'});
- polyBlock(plan,0,h);
- shapeFloor(plan,2.33,0xcdbda3,paving);
- outline(plan,1.05,.36,2.36,0x91867a);
- outline(plan,2.26,.54,.23,ivory)
-}
-// H6. The lower glass and scalloped white panels share the same spherical radius.
+// H6 has a low landward soffit. Its tilted rim rises over the water.
+// The roof, fins and curtain wall share a rounded three-cornered plan.
 function pavilion(){
- const x=1031,z=520,R=17.8,cy=1.72;
- const shape=(a,t,offset=0)=>[x+(R+offset)*cos(a)*cos(t),cy+(R+offset)*sin(t),z+(R+offset)*sin(a)*cos(t)];
- const hem=a=>.12+.563*(.5+.5*cos(2*(a-.64)))**.41+.068*cos(a-.6);
- const crown=PI*.5;
- link([1000,520],[1018,520],8.3,2.44,limestone,paving);
- const plaza=Array.from({length:96},(_,i)=>[x+20.27*cos(i*TAU/96),z+20.27*sin(i*TAU/96)]);
- shapeFloor(plaza,2.43,0xdfcca7,paving);
- outline(plaza,1.06,.38,2.56,0xb9a992);
- outline(plaza,2.37,.48,.19,ivory);
- outline(plaza,2.13,.46,.073,cream,trimLight);
- for(let i=0;i<96;i++){
-  const pt=(j,y,r)=>[x+r*cos(TAU*j/96),y,z+r*sin(TAU*j/96)];
-  if(abs(i-48)<4)continue;
-  rod(pt(i,2.45,20.18),pt(i,3.32,20.18),.035,.035,bronze);
-  bar(pt(i,3.32,20.18),pt(i+1,3.32,20.18),.035,.048,bronze)
+ const x=1031,z=520,az=.22,deck=2.43;
+ function local(u,h,v){return [x+u*cos(az)-v*sin(az),h,z+u*sin(az)+v*cos(az)]}
+ const span=a=>17.43*(1+.062*cos(3*a-.23)-.016*cos(6*a));
+ function roof(a,r=1,d=0){
+  const w=span(a)*r,u=w*cos(a),v=w*sin(a);
+  return local(u,10.63+4.94*r*cos(a)+7.61*(1-r*r)+.67*(r*r-r**14)+d,v*.944)
  }
- rimHall('H6',x,z,Array.from({length:96},(_,i)=>[x+R*cos(TAU*i/96),z+R*sin(TAU*i/96)]),cy+R);
- // The glazing tilts in with the dome, edged by a projecting shell and sun fins.
- skinGrid(144,27,(u,v)=>shape(u*TAU,mix(.038,hem(u*TAU)+.1,v),-.27),0x42708a,lakeGlass);
- skinGrid(192,35,(u,v)=>shape(TAU*u,mix(hem(TAU*u),crown,v)),porcelain,metal);
- skinGrid(192,2,(u,v)=>shape(TAU*u,hem(TAU*u),mix(-.32,.01,v)),ivory,solid);
- for(let i=0;i<96;i++){
-  const a=i*TAU/96,k=hem(a);
-  seam(t=>shape(a,mix(.039,k,t),-.14),7,.088,0xb1afa5);
-  if(!(i%3)){
-   seam(t=>shape(a,mix(k+.01,1.28,t),.012),19,.012,0xa8b1b3);
-   seam(t=>shape(a,mix(.043,k,t),-.05),7,.034,cream,trimLight)
+ function glassAt(a,t,offset=0){
+  const reach=span(a)-2.31+.22*(1-t)**3+1.85*t**4+offset;
+  return local(reach*cos(a),mix(deck,roof(a)[1]-.31,t),.944*reach*sin(a))
+ }
+ const plan=(fn)=>Array.from({length:128},(_,j)=>{
+  const [X,,Z]=fn(j*TAU/128);
+  return [X,Z]
+ });
+ const plaza=plan(a=>local(20.35*cos(a),0,19.3*sin(a)));
+ link([1000,520],[1019,520],7.16,2.44,limestone,paving);
+ shapeFloor(plaza,deck,0xd2cfc1,paving);
+ for(const [k,h,w,d,c] of [[.968,.366,.19,.993,0x26373b],[1,2.27,.27,.31,porcelain],[1,2.105,.102,.042,cream]])
+  outline(plaza.map(([u,v])=>[x+(u-x)*k,z+(v-z)*k]),h,w,d,c,c===cream?trimLight:solid);
+ // Recess the waterline below a chamfered stone skirt.
+ skinGrid(128,3,(u,v)=>{
+  const k=.966+.033*v;
+  return local(k*20.35*cos(TAU*u),.841+1.302*v,k*19.3*sin(TAU*u))
+ },0x9faaa9,solid);
+ shapeFloor(plaza,2.12,frameGrey);
+ const walls=plan(a=>glassAt(a,0));
+ plots.H6=walls;footprints.push({poly:walls,col:'#eceae0'});polyBlock(walls,0,19);
+ skinGrid(144,17,(u,t)=>glassAt(u*TAU,t),0x217794,lakeGlass);
+ skinGrid(180,38,(u,r)=>roof(TAU*u,r),porcelain,metal);
+ skinGrid(180,2,(u,r)=>roof(TAU*u,1,-r*.34),ivory,solid);
+ skinGrid(180,2,(u,r)=>roof(TAU*u,1-r*.065,-.34),0xced3cf,solid);
+ for(let i=0;i<72;i++){
+  const a=i*TAU/72;
+  // The white blade curls back into the plinth and splays up to the lip.
+  const fin=t=>glassAt(a,t,.48+.916*(1-t)**12-.11*t);
+  const inner=t=>glassAt(a,t,.019);
+  const p=[],idx=[];
+  for(let j=0;j<=14;j++){
+   const k=p.length/3;
+   p.push(...inner(j/14),...fin(j/14));
+   if(j)idx.push(k-2,k-1,k,k,k-1,k+1)
   }
+  surface(p,idx,0xd5dfe0);
+  for(let j=0;j<14;j++)bar(fin(j/14),fin((j+1)/14),.133,.137,porcelain);
+  if(i%3===0)bar(fin(0),fin(.032),.14,.19,cream,trimLight);
+  if(i%2===0)seam(t=>roof(a,.06+.94*t,.006),23,.014,0xb7b7b4)
  }
- for(const a of [.06,.298,.531])seam(t=>shape(t*TAU,a,-.225),140,.047,iron);
- seam(t=>shape(t*TAU,hem(t*TAU)+.009,.016),190,.11,ivory);
- seam(t=>shape(t*TAU,hem(t*TAU)-.008,-.045),190,.043,cream,trimLight);
- for(let f of [.23,.46,.68])seam(t=>shape(TAU*t,mix(hem(TAU*t),1.57,f),.009),140,.015,0xb7babb);
- // Parallel slots cut across the convex crown. Their lengths follow its circular plan.
- for(let i=-9;i<=9;i++){
-  const u=i*.86,v=sqrt(1-(i/10)**2)*9.35;
-  const pt=(t,d=0)=>{
-   const a=mix(-v,v,t),b=u+d;
-   return [x+a*.83-b*.558,cy+sqrt((R+.044)**2-a*a-b*b),z+a*.558+b*.83]
+ for(const v of [.03,.19,.5,.78,.98])seam(t=>glassAt(TAU*t,v,.045),144,.054,0x46616d);
+ for(let j=1;j<=13;j++)seam(t=>roof(TAU*t,j/14,.008),144,.018,0xb2b8b7);
+ seam(t=>roof(TAU*t,1,-.26),180,.052,cream,trimLight);
+ // A bank of parallel flush vents follows the sloping shell on both flanks.
+ for(const side of [-1,1])for(let i=0;i<9;i++){
+  const v=side*(3.4+.805*i),extent=5.26-.037*(i-3)**2;
+  const pane=(t,q)=>{
+   const u=mix(-extent,extent,t)+1.84,V=v+(q-.5)*.318,a=Math.atan2(V,u);
+   return roof(a,hypot(u,V)/span(a),.044)
   };
-  skinGrid(28,1,(t,f)=>pt(t,(f-.5)*.42),0x374b58,lakeGlass);
-  seam(t=>pt(t,.24),26,.037,ivory)
+  skinGrid(20,1,pane,0x435761,metal);
+  seam(t=>pane(t,1),20,.059,porcelain)
  }
 }
-// G24. Sweep a round section along a slightly bowed axis, close the ends with half spheres.
-// On each side a rounded rectangular opening is trimmed out of the cladding itself.
+
+// G24 is swept around an arc. Its inner and outer edges have different
+// lengths. Each end continues on the local tangent into a rounded cap.
 function beanHall(){
- const x=517,z=423,axis=.55,R=8.05,L=16.7,cy=8.05;
+ const x=517,z=423,axis=.55,R=10.1,L=10.75,cy=8.81,bend=24.6;
  function world(u,y,v){
-  const bow=1.66-.0049*u*u;
-  return [x+u*cos(axis)-(v+bow)*sin(axis),y,z+u*sin(axis)+(v+bow)*cos(axis)]
+  const k=clamp(u,-L,L),a=k/bend;
+  const U=(bend+v)*sin(a)+(u-k)*cos(a);
+  const V=(bend+v)*cos(a)-bend+2.15-(u-k)*sin(a);
+  return [x+U*cos(axis)-V*sin(axis),y,z+U*sin(axis)+V*cos(axis)]
  }
- // u is distance along the centre line with spherical extension at both ends.
  function skin(u,a,d=0){
   const e=max(0,abs(u)-L),r=sqrt(max(0,R*R-e*e));
   return world(u,cy+(r+d)*sin(a),(r+d)*cos(a))
  }
- const plan=Array.from({length:96},(_,j)=>{
-  const t=j*TAU/96;
-  const [X,,Z]=world((cos(t)<0?-L:L)+cos(t)*R,0,R*sin(t));
+ const plan=Array.from({length:144},(_,j)=>{
+  const t=j*TAU/144,u=(L+R)*cos(t);
+  const [X,,Z]=skin(u,t<PI?0:PI);
   return [X,Z]
  });
- rimHall('G24',x,z,plan,cy+R);
- const garden=plan.map(([u,v])=>[x+(u-x)*1.07,z+(v-z)*1.17]);
- shapeFloor(garden,1.03,0x80964a,grass);
- outline(garden,.28,1.36,1.22,0x9d8c75,paving);
+ plots.G24=plan;
+ footprints.push({poly:plan,col:'#eef1ec'});
+ polyBlock(plan,0,cy+R);
  // The projecting walkway lands on a curved forecourt, not on the lawn.
  link([520,422],[530.25,413.9],5.8,2.511,0xb7a886,paving);
  avenue([[530.25,413.9],[536.14,408.91],[541.52,406.36],[545.18,406.59],[549.04,411.95]],5.88);
@@ -113,33 +125,41 @@ function beanHall(){
   const a=TAU*i/20;
   bar([530.25+1.75*cos(a),2.536,413.9+1.75*sin(a)],[530.25+3.02*cos(a),2.536,413.9+3.02*sin(a)],.024,.016,bronze)
  }
- const hole=u=>.657*sqrt(max(0,1-(max(0,abs(u)-16.35)/5.55)**2));
- // Recessed glazed eye follows the bend of the white shell.
- const lens=(t,r,d)=>skin(13.22*r*cos(t),1.96+.28*r*sin(t),d);
- skinGrid(88,12,(s,t)=>lens(TAU*s,t,.094),0x42545e,lakeGlass);
- for(let k of [-1,1])seam(t=>lens(TAU*t,1+k*.034,.112),100,.104,k>0?porcelain:frameGrey);
+ const windowEnd=15.72;
+ const hole=u=>.702*sqrt(max(0,1-(max(0,abs(u)-10.21)/5.51)**2));
+ // The aperture is smaller towards the concave side of the bean.
+ const lens=(t,r,d)=>skin(9.25*r*cos(t),2.011+.211*r*sin(t),d);
+ skinGrid(96,10,(s,t)=>lens(TAU*s,t,.098),0x3b5864,lakeGlass);
+ for(let k of [-1,1])seam(t=>lens(TAU*t,1+k*.048,.126),100,.134,k>0?porcelain:frameGrey);
  for(let i=-6;i<=6;i++){
-  const k=i/7,extent=.28*sqrt(1-k*k);
-  seam(v=>skin(13.22*k,1.96+extent*(2*v-1),.117),10,.042,frameGrey)
+  const k=i/7,extent=.211*sqrt(1-k*k);
+  seam(v=>skin(9.25*k,2.011+extent*(2*v-1),.116),10,.042,frameGrey)
  }
- for(let side of [0,PI]){
-  const cover=(f,v,d=0)=>{const u=mix(-L-R,L+R,f),h=hole(u);return skin(u,side+mix(h,PI-h,v),d)};
-  skinGrid(190,42,cover,porcelain,metal);
-  const glassPoint=(u,v,d=0)=>skin(u,side+hole(u)*v,d);
-  skinGrid(126,24,(f,v)=>glassPoint(mix(-21.9,21.9,f),2*v-1,-.085),0x366276,lakeGlass);
+ // Align the seams along the sweep. The glass is recessed behind a rolled
+ // reveal, with the envelope returning continuously around the two ends.
+ const cap=t=>(L+R)*sin((t-.5)*PI);
+ const limit=t=>windowEnd*sin((t-.5)*PI);
+ for(const side of [0,PI]){
+  const cover=(f,v,d=0)=>{
+   const u=cap(f),h=hole(u);
+   return skin(u,side+mix(h,PI-h,v),d)
+  };
+  skinGrid(188,34,cover,porcelain,metal);
+  const pane=(u,v,d=0)=>skin(u,side+hole(u)*v,d);
+  skinGrid(114,22,(f,v)=>pane(limit(f),2*v-1,-.106),0x355f6f,lakeGlass);
   for(let j=-10;j<=10;j++){
-   const u=j*2.04;
-   seam(t=>glassPoint(u,t*2-1,.002),18,.056,0x849397);
-   if(j%2===0)seam(t=>cover(.5+u/(2*(L+R)),t,.008),33,.014,0xb0b9bd)
+   const u=j*1.519;
+   seam(t=>pane(u,t*2-1,-.047),14,.056,0x869496);
+   seam(t=>skin(u,side+mix(hole(u),PI-hole(u),t),.012),25,.013,0xbac2c0)
   }
-  for(let k of [-1,1]){
-   const at=t=>glassPoint(mix(-21.9,21.9,-.5*cos(PI*t)+.5),k,.02);
-   seam(at,108,.197,ivory);
-   seam(t=>glassPoint(mix(-21.84,21.84,-.5*cos(PI*t)+.5),k*.954,-.015),108,.087,iron);
-   seam(t=>skin(mix(-21,21,t),side+k*.325,-.043),84,.051,frameGrey)
+  for(const k of [-1,1]){
+   skinGrid(110,2,(t,q)=>pane(limit(t),k,mix(-.123,.031,q)),0xdedfdc,solid);
+   seam(t=>pane(limit(t),k,.01),130,.153,porcelain);
+   seam(t=>pane(limit(t)*.998,k*.973,-.051),112,.092,frameGrey);
+   seam(t=>pane(limit(t),k*.46,-.049),104,.055,0x809292)
   }
-  for(let v of [.18,.36,.55,.74,.9])seam(t=>cover(t,v,.009),130,.014,0xabb4b9);
-  seam(t=>skin(mix(-21.87,21.87,t),side,.001),116,.13,0x5d6b6e);
-  seam(t=>skin(mix(-21.73,21.73,t),side+.024,-.024),116,.037,cream,trimLight)
+  for(let v of [.116,.25,.4,.56,.72,.858])seam(t=>cover(t,v,.009),120,.014,0xb4babb);
+  seam(t=>pane(limit(t),0,-.019),116,.117,0x5b6d70);
+  seam(t=>pane(limit(t),.037,-.061),112,.046,cream,trimLight)
  }
 }

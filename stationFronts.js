@@ -26,8 +26,8 @@ function plazaEntrance(st){
   for(let i=0;i<7;i++){
    const X=k*12.47,z=18.8+i*1.27,h=y-.64;
    part(X,h+.24,z,1.03,.47,1.31,limestone,paving);
-   ball(...at(X,h+.61,z),.64,.58,.79,0x537431,grass);
-   ball(...at(X,h+.82,z),.47,.54,.62,0x789443,grass)
+   hedge(...at(X,h+.61,z),.64,.58,.79,0x537431);
+   hedge(...at(X,h+.82,z),.47,.54,.62,0x789443)
   }
   polyBlock(rect(k*12.47,22.55,1.02,9.02),y-.7,y+1.58);
   part(k*12.17,(y+ground)/2,14.29,1.68,y-ground,5.14,limestone,paving);
@@ -142,7 +142,7 @@ function forestPlatform(st){
  }
  for(const u of [-9,9]){
   part(u,2.78,6.16,5.08,.66,.96,limestone,paving,true);
-  for(let j=-3;j<=3;j++)ball(...at(u+j*.694,3.22,6.16),.543,.411,.476,0x5d7639,grass)
+  for(let j=-3;j<=3;j++)hedge(...at(u+j*.694,3.22,6.16),.543,.411,.476,0x5d7639)
  }
  for(const u of [-6.53,6.53]){
   part(u,6.21,3.76,3.37,.811,.147,0x163131);

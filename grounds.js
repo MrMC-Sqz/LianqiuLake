@@ -100,7 +100,7 @@ function floorAt(x,z,eye=0){
  if(x>=995&&x<=1074&&z>=422&&z<423.96)return surfaceY(x,422)+.15;
  // The terrace ends above the train. Keep the two routes at independent heights.
  if(eye>13&&x>=1078.6&&x<=1163&&z>432&&z<445.06)return hillY+.09;
- if(abs(x-1031)<21&&abs(z-520)<21&&hypot(x-1031,z-520)<19.88)return 2.43;
+ if(abs(x-1031)<21&&abs(z-520)<21&&hypot((x-1031)/20,(z-520)/18.94)<1)return 2.43;
  const stair=stairAt(x,z);if(stair!==undefined)return stair;
  if(eye>0){const deck=bridgeFloor(x,z,eye);if(deck!==undefined)return deck}
  if(x<80||x>1577||z<253||z>759||x-z>902)return null;
@@ -210,7 +210,7 @@ function grounds(){
   if(b[0]===1170)cyl(1170,y-.2,240,10,.4,slate)
  }
  for(let loops of islands){
-  shapeFloor(loops[0],ground,0x839d50,grass,loops.slice(1));
+  shapeFloor(loops[0],ground,0x789548,grass,loops.slice(1));
   for(let loop of loops){
    outline(loop,1.1,.51,2.62,0x9a9283,paving);outline(loop,2.37,.75,.25,0xdac8ad);
    outline(loop,.21,.63,.67,0x5e6257)

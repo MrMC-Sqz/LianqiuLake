@@ -69,7 +69,14 @@ function tracks(){
    link([x,z],[a,b],4.96,2.426,ivory);
    if(pier++%8===0)cyl(x,1.07,z,.82,2.18,limestone)
   }
-  bar([x,2.49,z],[a,2.49,b],3.62,.19,paved?0xd4cabc:wet?0xa09c91:0x72903c,paved||wet?paving:grass,false);
+  if(paved||wet)bar([x,2.49,z],[a,2.49,b],3.62,.19,paved?0xd4cabc:0xa09c91,paving,false);
+  else{
+   // Shared cross-sections keep the turf flush at the joints on a bend.
+   const bank=t=>[-2.23,-1.27,1.27,2.23].map(v=>railEdge(t,v,abs(v)>2?2.389:2.585));
+   const row=bank(d),next=bank(d+step),idx=[];
+   for(let i=0;i<3;i++)idx.push(i,i+4,i+1,i+1,i+4,i+5);
+   surface(row.concat(next).flat(),idx,0x73934a,grass,false)
+  }
   for(const side of [-1,1]){
    const pt=(u,h)=>railEdge(d,-side*u,h);
    const line=(u,H,w,h,c,m)=>bar(pt(u,H),railEdge(d+step,-side*u,H),w,h,c,m,false);

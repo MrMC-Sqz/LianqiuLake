@@ -1,5 +1,5 @@
 'use strict';
-flushGrading();paveWalks();bake();cacheScenery();
+flushGrading();paveWalks();bake();cacheScenery();prepareForest();
 let lastPOI=-1,mode='fly',yaw=0,pitch=0,zoomFov=58,chase=false,windowSide=0,lookOffset=0,elapsed=0;
 let travel=0,last=0,uiTimer=0,drag=null,stickId=null,stepPhase=0;
 const keys=new Set(),joy={x:0,y:0},velocity=V();
@@ -33,9 +33,10 @@ function land(x,z,forward=false,eye=0){
 }
 // A portrait viewport needs a little more distance to keep the entire lakefront in frame.
 const uprightViews={
- 3:[1108,17.5,564,1031,8,520],
+ 3:[1082,8.7,586,1031,8.8,520],
  4:[1186,46,615,943,11,534],
- 17:[436,13,500,517,7.5,423],
+ 17:[545,12,498,517,8.94,423],
+ 24:[300,11,614,390,12,539],
  19:[351,47,432,735,9,478]
 };
 function nearView(p,view){return abs(p.x-view[0])<1&&abs(p.z-view[2])<1}
@@ -115,7 +116,8 @@ function go(i){
  if(i===5)zoomFov=62;
  if(i>=firstGarden)zoomFov=portrait?76:58;
  if(i===19)zoomFov=portrait?54:35;
- if(i===17)zoomFov=portrait?50:43;
+ if(i===3||i===17)zoomFov=portrait?49:cam.aspect<1.32?43:34;
+ if(i===24)zoomFov=portrait?53:cam.aspect<1.32?42:31;
  updatePlace();drawMaps();compass()
 }
 function resetWorld(){
@@ -393,6 +395,10 @@ window.addEventListener('resize',resize);resize();
 // A shared ride link starts the lead set at a particular platform. Keep
 // the second one half a circuit away, with its own next stop and dwell.
 function followStationLink(){
+ const shore={'#shell':3,'#bean':17,'#white':24}[location.hash.toLowerCase()];
+ if(shore!==undefined){
+  $('manual').close();$('guide').close();go(shore);daylight(0);return true
+ }
  const garden=gardenStops.findIndex(([key])=>location.hash.toLowerCase()==='#garden-'+key);
  if(garden>=0){
   $('manual').close();$('guide').close();go(firstGarden+garden);daylight(0);return true

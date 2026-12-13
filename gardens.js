@@ -1,83 +1,84 @@
 'use strict';
-// Generate the cutout of a leafy branch from ellipses. Crossed clusters give
-// volume in close-up and keep the cost of hundreds of crowns manageable.
-function foliageTexture(){
- const sheet=document.createElement('canvas');sheet.width=sheet.height=256;
- const c=sheet.getContext('2d');
- for(let i=0;i<66;i++){
-  const angle=i*2.4,r=sqrt(rnd())*102,x=128+r*cos(angle),y=128+r*sin(angle);
-  c.beginPath();c.moveTo(128,143);c.lineTo(x,y);c.strokeStyle='#776854';c.lineWidth=1.8;c.stroke();
-  for(let j=0;j<22;j++){
-   const a=rnd(0,TAU),dist=rnd(0,29);
-   c.beginPath();c.ellipse(x+cos(a)*dist,y+sin(a)*dist,rnd(3,8),rnd(1.3,4.5),a,0,TAU);
-   const b=floor(rnd(110,252));c.fillStyle='rgb('+b+','+b+','+b+')';c.fill()
-  }
- }
- const tex=new T.CanvasTexture(sheet);tex.anisotropy=2;return tex
+const trunk=new T.CylinderGeometry(.49,1,1,7),bushGeom=new T.IcosahedronGeometry(1,1);
+function onWalk(x,z,gap){
+ const edges=pathCells.get(floor(x/12)*200+floor(z/12));
+ if(!edges)return false;
+ return edges.some(e=>{
+  const u=x-e.x,v=z-e.z,t=clamp((u*e.dx+v*e.dz)*e.inv,0,1);
+  const dx=u-t*e.dx,dz=v-t*e.dz,d=e.walk.w*.5+gap;
+  return dx*dx+dz*dz<d*d
+ })
 }
-const leaves=custom('leaves','',`
- outgoingLight+=.15*diffuseColor.rgb*(1.-uNight*.75);
-`,{map:foliageTexture(),alphaTest:.45,side:T.DoubleSide});
-function makeCrown(){
- const xyz=[],uv=[],norm=[],idx=[];
- for(let j=0;j<32;j++){
-  const a=j*2.4,r=rnd(.18,.86),b=rnd(-.98,.98),f=sqrt(1-b*b);
-  const center=V(cos(a)*f,b,sin(a)*f).multiplyScalar(r);
-  const normal=center.clone().normalize();normal.y+=.58;normal.normalize();
-  let left=V(cos(a+.6),rnd(-.5,.5),sin(a+.6)).multiplyScalar(rnd(.39,.63)),
-  top=V().crossVectors(left,center).normalize().multiplyScalar(.57);
-  for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
-   const p=center.clone().addScaledVector(left,2*u-1).addScaledVector(top,2*v-1);
-   xyz.push(...p.toArray());uv.push(u,v);norm.push(...normal.toArray())
-  }
-  const k=j*4;idx.push(k,k+1,k+2,k+2,k+3,k)
- }
- const g=new T.BufferGeometry();
- g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
- g.setAttribute('normal',new T.Float32BufferAttribute(norm,3));g.setIndex(idx);
- return g
-}
-const crown=makeCrown(),trunk=new T.CylinderGeometry(.49,1,1,7),bushGeom=new T.IcosahedronGeometry(1,1);
 const foliage=[0x77872d,0x799540,0x8c9d31,0xb1b13c,0x527c3e,0x466827,0x466c39,0xa5a32b,0xd69825,0xd76328];
 function aboveBridge(x,z,margin=0){
  const b=crossings[2];
  return z>=b.first-margin&&z<=b.last+margin&&abs(x-b.atZ(z).x)<b.w/2+margin
 }
-function tree(x,z,height=7.8,tone=pick(foliage),far=false){
+// The shores have small groups of young, staked trees and long clear
+// sight lines. Inland courts carry fuller crowns and a taller second layer.
+function tree(x,z,height=7.8,tone=pick(foliage),far=false,forced=''){
+ const choose=plantRandom(Math.round(10933*x+2663*z));
+ const y=hillAt(x,z)+.012,zone=regionAt(x,z);
+ const island=x>340&&x<440&&z>487&&z<592;
  if(far&&abs(x-1249)<18&&abs(z-362)<15)return;
- const h=height,y=hillAt(x,z)+.01,width=h*rnd(.29,.435),shape=rnd(.29,.45),bark=pick([0x564233,0x6b5746,0x66584b]);
+ if(!far&&!forced&&(island||hypot(x-1031,z-520)<24.4))return;
+ const woodland=zone==='E'||(zone==='F'&&z<348);
+ const rail=!far&&nearTrack(x,z,13.8);
+ const waterside=!far&&x>171&&z>382&&z<647&&
+  (!landHere(x+14,z)||!landHere(x-14,z)||!landHere(x,z-14)||!landHere(x,z+14));
+ const k=choose(),flower=[0xdb9e9a,0xeba7a3,0xe8c5c4,0xddadbb].includes(tone);
+ let kind=forced||(flower?'blossom':far?(k<.34?'conifer':'laurel')
+  :waterside?(zone==='B'&&k<.32?'willow':k<.28?'spreading':k<.42?'laurel':k<.66?'sapling':'avenue')
+  :rail?(k<.58?'avenue':k<.85?'spreading':'laurel')
+  :woodland?(k<.17?'conifer':k<.53?'laurel':k<.86?'spreading':'avenue')
+  :k<.21?'laurel':k<.48?'spreading':k<.94?'avenue':'conifer');
+ const h=forced||far?height:woodland&&!rail?height*1.16:
+  waterside||rail?min(height,choose(6.5,9.81)):height;
+ const wide=choose(.828,1.099),width=h*wide*species[kind].width;
  if(!far){
-  if(gardenClear(x,z,width*.58)||aboveBridge(x,z,width)||westPromenade(x,z,width*.42)||onPassingLine(x,z,width*.5)||inStation(x,z,width*.94)||onStationPath(x,z,.86))return;
-  treePlan.push([x,z,width]);block(x,z,.37,.37,0,y+h*.62);
-  shade(x,y,z,width*2.8);
-  shade(x,y+.046,z,width*.98);
-  rod([x,y,z],[x,y+h*.66,z],h*.023,h*.023,bark,solid,trunk);
-  for(let j=0;j<5;j++){
-   let a=j*2.4,v=rnd(.28,.49);
-   const mid=[x+width*.41*cos(a),y+h*(v+.14),z+width*.41*sin(a)];
-   rod([x,y+h*v,z],mid,h*.012,h*.012,bark,solid,trunk);
-   rod(mid,[x+width*.61*cos(a),y+h*(v+.32),z+width*.61*sin(a)],h*.007,h*.007,bark,solid,trunk)
+  if(onWalk(x,z,.82)||gardenClear(x,z,width*.53)||aboveBridge(x,z,width)||westPromenade(x,z,width*.42)||onPassingLine(x,z,width*.5)||inStation(x,z,width*.94)||onStationPath(x,z,.86))return;
+  if(!forced&&treePlan.some(([u,v,r])=>abs(x-u)<5&&abs(z-v)<5&&hypot(x-u,z-v)<(r+width)*(woodland?.547:.82)))return;
+  treePlan.push([x,z,width]);block(x,z,.34,.34,y-.22,y+h*.67);
+  shade(x,y,z,width*3.21);
+  shade(x,y+.023,z,width*.93);
+  if((waterside||rail||forced)&&h>4.46&&h<10.28&&choose()<.77&&kind!=='conifer'){
+   const H=min(2.19,h*.315),r=H*.434;
+   if(!onWalk(x,z,1.3)){
+    const ring=[];
+    for(let i=0;i<=12;i++){
+     const a=TAU*i/12;
+     const at=l=>{
+      const u=x+l*cos(a),v=z+l*sin(a);
+      return [u,hillAt(u,v)+.022,v]
+     };
+     ring.push([at(.07),at(r*.887)])
+    }
+    ribbon(ring,0x877457,solid,false)
+   }
+   for(let j=0;j<3;j++){
+    const a=x+TAU*j/3,u=x+r*cos(a),v=z+r*sin(a);
+    rod([u,hillAt(u,v),v],[x+.075*cos(a),y+H+.15,z+.075*sin(a)],.064,.066,0x867354,solid,trunk,false)
+   }
+   cyl(x,y+H,z,.152,.097,0x43382c)
   }
-  stamp(crown,leaves,tint(tone,.98),x,y+h*.64,z,width,h*shape,width,rnd(0,PI));
-  stamp(crown,leaves,tint(tone,1.17),x+.42,y+h*.85,z-.14,width*.68,h*shape*.71,width*.7,rnd(0,PI))
- }else{
-  stamp(low,grass,tone,x,y+h*.48,z,width*1.5,h*.59,width*1.46,rnd(0,PI),false);
-  stamp(crown,leaves,tone,x,y+h*.63,z,width*1.6,h*.54,width*1.53,rnd(0,PI),false)
  }
+ plantModel(kind,x,y,z,h,wide,choose(0,TAU),choose(.855,1.164));
+ return true
 }
 function shrub(x,z,r,color){
  if(gardenClear(x,z,r)||inStation(x,z,r)||aboveBridge(x,z,r)||onPassingLine(x,z,r))return;
+ if(onWalk(x,z,r*.81))return;
  const y=hillAt(x,z),height=r*rnd(.55,.96);
- stamp(bushGeom,grass,color,x,y+height*.57,z,r,height,r*.9,rnd(0,PI));
- stamp(crown,leaves,tint(color,1.22),x,y+height*.72,z,r*1.06,height*1.05,r,rnd(0,PI));
+ stamp(crown,leaves,tint(color,1.4),x,y-.04,z,r,height,r*.91,rnd(0,PI),false);
  shade(x,y,z,r*3.3)
 }
 function flowers(x,z,r){
  if(gardenClear(x,z,r)||inStation(x,z,r)||aboveBridge(x,z,r)||onPassingLine(x,z,r))return;
+ if(onWalk(x,z,r*.81))return;
  const tone=pick([0xffe99a,0xe99998,0xe0442f,0xffb538,0xefe0db]);
  flowerPlan.push([x,z,r]);shrub(x,z,r,0x628733);
- for(let j=0;j<24;j++){
-  const a=rnd(0,TAU),distance=rnd(0,r*.9),height=hillAt(x,z)+.51+r*.87-distance*.43;
+ for(let j=0;j<15;j++){
+  const a=rnd(0,TAU),distance=rnd(0,r*.9),height=hillAt(x,z)+r*(1.05+.24*sin(j))-distance*.39;
   const X=x+cos(a)*distance,Z=z+sin(a)*distance;
   rod([X,hillAt(X,Z)-.06,Z],[X,height,Z],.016,.016,0x5e7927,solid,unit,false);
   stamp(low,solid,tone,X,height,Z,.096,.072,.098,0,false)
@@ -94,7 +95,7 @@ function gardens(){
    const X=a[0]+i*u,Z=a[1]+i*v;
    if(rnd()<.58&&free(X,Z,1.35)&&abs(X-969)>5&&abs(X-620)>5&&!nearTrack(X+v*1.65,Z-u*1.65,3.08)){
     const px=X+v*(w*.5+.43),pz=Z-u*(w*.5+.43);
-    if(landHere(px,pz)&&!nearTrack(px,pz,3.08)&&!onPath(px,pz))lamp(px,pz)
+    if(landHere(px,pz)&&!nearTrack(px,pz,3.08)&&!onPath(px,pz)&&!obstructed(px,hillAt(px,pz)+1,pz,1.24)&&!(abs(px-392)<39&&abs(pz-538)<38))lamp(px,pz)
    }
    for(let side of [-1,1]){
     const x=X+side*v*(w*.5+2.44),z=Z-side*u*(w*.5+2.44);
@@ -192,8 +193,7 @@ function terraceGarden(){
  for(let x of [1103,1136]){
   for(let z of [375,382,389,396,403]){
    cyl(x,y+.23,z,.91,.56,0x988c76);
-   box(x,y+1.23,z,.18,2.4,.18,0x574134);
-   stamp(crown,leaves,0x65823a,x,y+2.42,z,1.45,2.15,1.44)
+   plantModel('blossom',x,y+.45,z,4.1+.34*sin(z),.93,x+z,1)
   }
  }
  for(let [x,z,w,d] of [[1051,410,9,2.6],[1189,422,30,3],[1007,400,15,2],[1121,337,31,2],[1035,335,35,1.5]]){
@@ -215,8 +215,7 @@ function terraceGarden(){
   for(let s of [-2,2]){
    const X=x+s;
    cyl(X,y+.64,z,.46,.91,0xb79668);
-   stamp(crown,leaves,0x55722c,X,y+1.62,z,1.19,1.54,1.15);
-   stamp(crown,leaves,0x94a639,X+.07,y+2.33,z,.85,.82,.82)
+   plantModel('blossom',X,y+.96,z,3.32+.24*cos(X),.845,X+z,.96)
   }
  }
  for(let x of [1110.6,1128.4])for(let z of [393.5,402.5]){
@@ -246,15 +245,41 @@ function terraceGarden(){
   }
   for(let j=0;j<360;j++){
    const x=rnd(-75,1710),z=i===0?rnd(83,200):rnd(841,957);
-   stamp(crown,leaves,pick(foliage.slice(0,7)),x,5,z,14,rnd(7,16),15,0,false)
+   plantModel('laurel',x,1.16,z,rnd(10,18),1.7,x,.86)
   }
  }
 }
 terraceGarden();
 
+// Mounds of sedge at the toe of a bank. Each blade bends and narrows
+// to a point. One instanced patch supplies many different sizes of tussock.
+function sedges(){
+ const rand=plantRandom(3938),xyz=[],rgb=[],idx=[];
+ for(let i=0;i<36;i++){
+  const a=i*2.399,r=rand(.018,.31),l=rand(.31,.95)-r*.51;
+  const reach=rand(.08,.46),w=rand(.011,.034),x=cos(a),z=sin(a);
+  const base=xyz.length/3;
+  for(const t of [0,.62,1]){
+   const d=r+reach*t*t,h=l*t-.31*reach*t**3;
+   for(const side of [-1,1]){
+    const q=side*w*(1-.95*t);
+    xyz.push(x*d+z*q,h,z*d-x*q);
+    const value=.43+.86*t;rgb.push(value*.92,value,value*.78)
+   }
+  }
+  for(const k of [base,base+2])idx.push(k,k+1,k+2,k+2,k+1,k+3)
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+ g.setIndex(idx);g.computeVertexNormals();
+ const m=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true});
+ return (x,y,z,r)=>stamp(g,m,rand()<.57?0x92a550:0xb3ac5d,x,y-.06,z,r,r*rand(.87,1.61),r,rand(0,TAU),false)
+}
+const tuft=sedges();
+
 // Stone embankments, lilies and reeds along the quiet coves. Keep the rail clearance open.
 function watersidePlanting(){
- const fern=0x748b48;
  for(let [cx,cz] of [[362,504],[354,541],[429,542],[1183,483],[1177,560],[1134,603],[1222,515],[304,603],[407,604],[534,436],[487,418],[1196,556],[1088,615]]){
   for(let n=0;n<72;n++){
    let x=cx+rnd(-14,14),z=cz+rnd(-10,10);
@@ -264,7 +289,7 @@ function watersidePlanting(){
     stamp(bushGeom,solid,pick([0x877761,0x807964,0xb6a78c]),x,.37,z,1.27,rnd(.76,1.71),1.24);
     for(let k=0;k<6;k++){
      const xx=x+rnd(-.7,.7),zz=z+rnd(-.7,.7);
-     rod([xx,.14,zz],[xx+rnd(-.46,.46),rnd(1.1,2.42),zz+rnd(-.46,.46)],.053,.119,fern,grass,unit,false)
+     tuft(xx+rnd(-.69,.69),.01,zz+rnd(-.69,.69),rnd(1.13,2.13))
     }
    }else if(n%3===0){
     for(let k=0;k<9;k++){
@@ -329,7 +354,9 @@ function beyondCampus(){
   }
  }
 }
+backdrop=true;
 beyondCampus();
+backdrop=false;
 
 // Gently raised lawns, loose trees and shrubs on the flanks of the colonnade.
 function lakesideBanks(){
@@ -338,14 +365,14 @@ function lakesideBanks(){
   skinGrid(80,21,(u,v)=>{
    const k=(1-v)*.998+.002,x=cx+rx*cos(TAU*u)*k,z=cz+rz*sin(TAU*u)*k;
    return [x,bankHeight(x,z,bank)+.018,z]
-  },0x86a348,grass);
+  },0x799746,grass);
   for(let j=-4;j<=4;j++){
    const x=cx+rx*j/5,z=cz+rz*.27*sin(4*j);
    if(!nearTrack(x,z,5.6))tree(x,z,rnd(4.5,6.8),pick([0x6c8234,0x8a9232,0x6c8d4a,0x416329]))
   }
   for(let j=0;j<65;j++){
    const k=rnd(-.92,.92),x=cx+rx*k,z=cz+rz*rnd(.3,.95)*sqrt(1-k*k),r=rnd(.33,1.1);
-   stamp(crown,leaves,pick([0x52712c,0x718733,0x939937]),x,hillAt(x,z)+r*.25,z,r*1.27,.71*r,r)
+   stamp(crown,leaves,pick([0x52712c,0x718733,0x939937]),x,hillAt(x,z)-r*.066,z,r*1.27,.71*r,r)
   }
  }
  for(let x of [1011,1019,1026,1044,1053,1064,1070,1173,1183,1190,1202,1211]){
@@ -458,12 +485,7 @@ function railGarden(){
  }
  for(const [x,z] of [[191,505],[210,503],[221,497],[238,506],[252,528],[259,534],[290,531],[312,510],[325,493],[195,318],[318,392],[179,378],[186,380],[200,379],[220,379]]){
   if(!landHere(x,z)||obstructed(x,hillAt(x,z)+1.2,z,1.5)||westPromenade(x,z,.5))continue;
-  tree(x,z,6.72+.47*cos(x),0x648334);
-  const y=hillAt(x,z);
-  for(let j=0;j<3;j++){
-   const u=x+cos(TAU*j/3),v=z+sin(TAU*j/3);
-   rod([u,hillAt(u,v),v],[x,y+2.32,z],.075,.075,0x92764f)
-  }
+  if(!onWalk(x,z,1.25))tree(x,z,6.72+.47*cos(x),0x648334,false,'avenue')
  }
 }
 railGarden();
@@ -486,13 +508,231 @@ for(const [x,z] of [[198,613.6],[197,624.9],[218.7,634.8],[209,641.4],[226.5,617
 }
 
 for(const [x,z,a] of quayTrees){
- const h=5.2+.61*cos(x);
- cyl(x,3+h*.34,z,.119,h*.68,0x665140);
- for(let j=0;j<3;j++){
-  const t=a+j*TAU/3;
-  const X=x+.71*cos(t),Z=z+.71*sin(t);
-  rod([x,3+h*.41,z],[X,3+h*.762,Z],.081,.096,0x6d5743);
-  stamp(crown,leaves,j===0?0x6b883b:0x527035,X,3+h*(.76+j*.083),Z,1.63,1.73,1.59,t)
- }
- block(x,z,.23,.23,2.51,3+h)
+ const h=6.91+.72*cos(x);
+ plantModel('avenue',x,3,z,h,.91,a,.95);
+ treePlan.push([x,z,1.86]);
+ block(x,z,.24,.24,2.51,3+h)
 }
+
+function islandGarden(){
+ const rand=plantRandom(4231);
+ // The lawn continues down to the water between the two causeway returns.
+ // The bank's mesh and the walking height share the very same cross section.
+ const bank=islands[4][0].slice(15,37);
+ const out=(i,t)=>{
+  const [x,z]=bank[i],f=1+t*min(1,.18+min(i,bank.length-1-i)*.41);
+  return [392+(x-392)*f,540+(z-540)*f]
+ };
+ const rows=bank.map((p,i)=>{
+  const at=(t,h)=>{const [x,z]=out(i,t);return [x,h,z]};
+  return [at(-.022,2.399),at(.024,2.52),at(.074,1.874),at(.174,-.23)]
+ });
+ for(let j=0;j<3;j++)ribbon(rows.map(r=>[r[j],r[j+1]]),0x789548,grass);
+ const triangles=[];
+ for(let i=1;i<rows.length;i++){
+  const a=rows[i-1],b=rows[i];
+  for(let j=0;j<3;j++){
+   triangles.push([a[j],a[j+1],b[j]],[b[j],a[j+1],b[j+1]])
+  }
+  if(![3,4,5,8,10,13,16,18,20].includes(i))continue;
+  const n=Math.ceil(hypot(b[3][0]-a[3][0],b[3][2]-a[3][2])/.53);
+  for(let k=0;k<n;k++){
+   if(i===4?k/n<.32||k/n>.51:sin(k*.36+i)>.38)continue;
+   const f=k/n,t=rand(.67,.96);
+   const pos=axis=>mix(mix(a[2][axis],b[2][axis],f),mix(a[3][axis],b[3][axis],f),t);
+   tuft(pos(0),pos(1)-.04,pos(2),rand(.82,1.99));
+   if(i===4){
+    tuft(pos(0)+.28,pos(1)-.11,pos(2)-.14,rand(1.32,2.16));
+    tuft(pos(0)-.28,pos(1)-.27,pos(2)+.36,rand(1.32,2.13))
+   }
+  }
+ }
+ // A staked tree lower on the western bank, with smaller plants in clumps.
+ const [x,z]=out(4,.074);
+ plantModel('spreading',x,1.873,z,7.58,.948,3.91);
+ block(x,z,.4,.4,1.4,6);treePlan.push([x,z,2.18]);
+ for(let j=0;j<3;j++){
+  const a=TAU*j/3,u=x+1.26*cos(a),v=z+1.26*sin(a);
+  rod([u,bankLevel(u,v)-.07,v],[x,4.61,z],.065,.065,0x7e634b,solid,trunk,false)
+ }
+ for(const [u,v] of [[-30,5.8],[-31,7],[-33,6.9],[-35,-7.6],[-33,-9.1],[-25,18]]){
+  const [x,z]=courtPlan(u,v);
+  for(let j=0;j<8;j++){
+   const X=x+rand(-1.52,1.52),Z=z+rand(-.65,.65);
+   if(landHere(X,Z)&&!onWalk(X,Z,.51))tuft(X,ground,Z,rand(.38,.89))
+  }
+ }
+ function bankLevel(x,z){
+  if(hypot(x-392,z-540)<34)return;
+  for(const [[a,h,b],[u,H,v],[l,K,m]] of triangles){
+   const det=(u-a)*(m-b)-(l-a)*(v-b);
+   const p=((x-a)*(m-b)-(z-b)*(l-a))/det;
+   if(p<0||p>1)continue;
+   const q=((u-a)*(z-b)-(v-b)*(x-a))/det;
+   if(q<0||p+q>1)continue;
+   const y=h+p*(H-h)+q*(K-h);
+   if(y>.23)return y
+  }
+ }
+ gardenDeck(392,540,126,126,bankLevel)
+}
+
+// Station offsets follow the alignment. Positive offsets face the water.
+// Stagger the second line of trees in E, keeping the platform, open grass
+// at F, bridge approaches and views across the south shore clear.
+function plantBanks(){
+ const rand=plantRandom(1553);
+ const free=(x,z,r)=>landHere(x,z)&&!nearTrack(x,z,3.1+r)&&!inStation(x,z,r)
+  &&!onWalk(x,z,min(1.6,r))&&!aboveBridge(x,z,r)&&!onPassingLine(x,z,r)
+  &&!gardenClear(x,z,r)&&!obstructed(x,hillAt(x,z)+1.2,z,r)
+  &&!flights.some(f=>distToSegment(x,z,f.point(0),f.point(f.len))<f.w*.5+r);
+ function plant(x,z,h,kind,spacing=4.3){
+  if(!free(x,z,1.56)||treePlan.some(([X,Z])=>abs(x-X)<spacing&&abs(z-Z)<spacing&&hypot(x-X,z-Z)<spacing))return;
+  if(!tree(x,z,h,0,false,kind))return;
+  if(rand()<.46){
+   for(let i=0;i<7;i++){
+    const a=i*2.39,r=rand(.23,1.21),X=x+r*cos(a),Z=z+r*sin(a);
+    if(!onWalk(X,Z,.39))tuft(X,hillAt(X,Z),Z,rand(.31,.76))
+   }
+  }
+ }
+ for(const [index,start,end,v,step,height,kind] of [
+  [7,52,87,-7.2,10,6.8,'sapling'],[7,111,143,8.4,13,6,'blossom'],
+  [0,49,104,9,8.3,5.2,'blossom'],[0,91,144,-8,11,8.4,'avenue'],
+  [1,-58,-26,6.8,12.2,6.5,'willow'],[1,47,99,7.4,13.3,7.6,'sapling'],
+  [1,141,207,-7.6,9.1,7.9,'avenue'],[1,231,306,-8.3,14,8.7,'spreading'],
+  [2,46,109,-7.2,11.6,7.9,'sapling'],[2,181,220,-6,9,6.5,'avenue'],
+  [2,268,299,-7,14,7.2,'sapling'],[3,52,151,-7.9,14.9,8.3,'avenue'],
+  [3,154,217,-8.2,11.5,8.6,'spreading'],[3,252,302,8.7,18.2,6.1,'sapling'],
+  [4,-66,-23,-6.4,8.4,8.2,'avenue'],[4,-38,58,7.7,21.5,7.6,'sapling'],
+  [4,33,92,-6.2,7.1,8.5,'avenue'],[4,30,98,-12.7,6.4,10.2,'laurel'],
+  [4,100,160,-8.6,6.9,9.6,'spreading'],[4,117,182,9.4,12,6.9,'sapling'],
+  [4,180,248,-7.2,8,8.2,'avenue'],[4,236,276,7.6,13.5,6.5,'sapling'],
+  [5,42,151,9.2,17.8,6.6,'sapling'],[5,274,347,-9.5,11,8.4,'avenue'],
+  [5,457,538,8.1,11.7,7.6,'avenue'],[6,80,167,8.4,11.3,6.7,'sapling'],
+  [6,191,252,-7.8,10.8,7.2,'spreading']
+ ]){
+  for(let u=start;u<end;u+=step){
+   const [x,,z]=railEdge(stops[index].centre+u+rand(-.52,.52),v+rand(-.61,.61),0);
+   plant(x,z,height*rand(.81,1.17),kind,step<9?3.37:4.78)
+  }
+ }
+ // Small groups at the canals, flowering slopes and the darker edge of the
+ // woodland. Gaps are deliberate, particularly along the water.
+ for(const [cx,cz,rx,rz,n,h,kind] of [
+  [1175,576,24,25,18,7.4,'willow'],[1234,514,27,16,16,6.7,'willow'],
+  [1064,454,23,7,10,5.5,'blossom'],[1177,472,21,11,11,5.7,'blossom'],
+  [201,585,22,26,22,10,'laurel'],[232,622,26,18,25,10.7,'spreading'],
+  [193,647,29,30,28,10.9,'conifer'],[280,669,37,25,38,12,'laurel'],
+  [291,621,27,16,20,9.7,'avenue'],[228,560,21,19,13,6.2,'blossom'],
+  [246,501,33,19,14,7,'sapling'],[297,503,26,12,8,5.7,'sapling'],
+  [494,407,27,10,12,7,'sapling'],[1024,493,16,12,9,6.4,'avenue']
+ ]){
+  for(let j=0;j<n;j++){
+   const t=rand(0,TAU),r=sqrt(rand());
+   plant(cx+rx*r*cos(t),cz+rz*r*sin(t),h*rand(.78,1.18),kind,4)
+  }
+ }
+ for(const [u,v,h,kind] of [
+  [-32,-9,8.67,'sapling'],[-39,-1.7,6.55,'spreading'],[-30,10.1,5.5,'sapling'],
+  [-18,-24,6.77,'avenue'],[-7,-28,7.58,'laurel'],[12,-28,8.4,'avenue'],
+  [24,-18,9.1,'sapling'],[31,-2,7.72,'spreading'],[31,9,6.91,'avenue'],
+  [25,22,6.51,'laurel'],[-11,33,5.82,'avenue'],[4,31,6.05,'sapling'],
+  [-20,-4.5,6.7,'sapling'],[20.5,3.68,5.5,'sapling']
+ ])plant(...courtPlan(u,v),h,kind);
+ for(const s of [-1,1]){
+  for(let i=0;i<21;i++){
+   const u=(6.33+i*.689)*s;
+   for(const v of [-5.57,4.75]){
+    const [x,z]=courtPlan(u,v);
+    hedge(x,2.66,z,.669,.323,.593,v<0?0x53732e:0x6e883e);
+    if(i%2===0)flowers(...courtPlan(u,v-Math.sign(v)*.97),.481)
+   }
+  }
+ }
+}
+plantBanks();
+islandGarden();
+
+// The eastern return of the red-bean hall meets a narrow planted bank.
+// Keep the fan of paving and the footbridge on the uphill side unobstructed.
+function beanBank(){
+ const rand=plantRandom(5751),cx=533.62,cz=427.4;
+ const point=(u,r)=>{
+  const a=TAU*u,x=10.14*r*cos(a),z=5.61*r*sin(a);
+  return [cx+x*.82-z*.572,1.976-2.17*r*r,cz+x*.572+z*.82]
+ };
+ skinGrid(64,11,point,0x85a34d,grass);
+ for(let i=0;i<99;i++){
+  const a=rand(-.196,.267),r=rand(.28,.959),[x,y,z]=point(a,r);
+  if(obstructed(x,y+.68,z,.38))continue;
+  if(i%4===0&&r<.86)hedge(x,y+.32,z,1.14,.84,1.1,0x6e893b);
+  else tuft(x,y-.04,z,rand(.48,1.15))
+ }
+ gardenDeck(cx,cz,22,18,(x,z)=>{
+  const u=x-cx,v=z-cz;
+  const r2=((u*.82+v*.572)/10.14)**2+((v*.82-u*.572)/5.61)**2;
+  if(r2<.8&&!landHere(x,z))return 1.976-2.17*r2
+ })
+}
+beanBank();
+
+// A single reusable buffer for the individual blades at the edge of the
+// pavement. The world-space samples remain fixed while the camera moves.
+function lawnEdges(){
+ const rand=plantRandom(66915),cells=new Map(),xyz=[],rgb=[],norm=[];
+ for(let i=0;i<55;i++){
+  const t=rand(0,TAU),r=.245*sqrt(rand()),x=r*sin(t),z=r*cos(t);
+  const a=rand(0,TAU),w=rand(.002,.009),h=rand(.028,.115);
+  const dx=w*cos(a),dz=w*sin(a),light=rand(.78,1.32);
+  xyz.push(x-dx,-.025,z-dz,x+dx,-.025,z+dz,x+h*rand(-.6,.81),h,z+h*rand(-.27,.53));
+  for(const c of [.69,.58,1.49]){
+   norm.push(.33*sin(a),.94,.33*cos(a));
+   rgb.push(c*light*.17,c*light*.298,c*light*.058)
+  }
+ }
+ const g=new T.BufferGeometry();
+ for(const [k,v] of [['position',xyz],['color',rgb],['normal',norm]])g.setAttribute(k,new T.Float32BufferAttribute(v,3));
+ const blades=new T.InstancedMesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),4096);
+ blades.matrixAutoUpdate=false;blades.frustumCulled=false;blades.receiveShadow=true;
+ blades.instanceMatrix.setUsage(T.DynamicDrawUsage);blades.count=0;scene.add(blades);
+ function plant(x,z){
+  if(onWalk(x,z,.28)||!landHere(x,z)||nearTrack(x,z,2.35)||onPassingLine(x,z,.37))return;
+  const y=hillAt(x,z);
+  if(obstructed(x,y+.28,z,.31)||abs(hillAt(x+.25,z)-y)>.07||abs(hillAt(x,z-.25)-y)>.07)return;
+  const id=floor(x/16)*128+floor(z/16);
+  if(!cells.has(id))cells.set(id,[]);
+  cells.get(id).push(x,y,z,rand(.56,1.24))
+ }
+ for(const {curve,w,upper,deck} of promenades){
+  if(upper||deck)continue;
+  for(let j=1;j<curve.length;j++){
+   const p=curve[j-1],q=curve[j],d=q.s-p.s;
+   for(const side of [-1,1])for(let k=rand(0,.29);k<d;k+=rand(.18,.51)){
+    const v=side*(w*.5+rand(.3,.94));
+    plant(mix(p.x,q.x,k/d)-v*p.dz,mix(p.z,q.z,k/d)+v*p.dx)
+   }
+  }
+ }
+ return camera=>{
+  blades.visible=false;
+  if(camera!==cam||camera.position.y>46)return;
+  const {x:X,y:Y,z:Z}=camera.position,b=blades.instanceMatrix.array;
+  let n=0;
+  for(let u=floor((X-23)/16);u<=floor((X+23)/16);u++)
+   for(let v=floor((Z-23)/16);v<=floor((Z+23)/16);v++){
+    const data=cells.get(u*128+v);if(!data)continue;
+    for(let j=0;j<data.length&&n<4096;j+=4){
+     const x=data[j],y=data[j+1],z=data[j+2],s=data[j+3];
+     const d=(x-X)**2+(y-Y)**2+(z-Z)**2;
+     if(d>529||!viewCone.containsPoint(treeBound.center.set(x,y,z)))continue;
+     const k=n++*16;
+     b[k]=b[k+10]=b[k+15]=1;b[k+5]=s*min(1,(529-d)/340);
+     b[k+12]=x;b[k+13]=y;b[k+14]=z
+    }
+   }
+  blades.count=n;blades.visible=n>0;
+  if(n)blades.instanceMatrix.needsUpdate=true
+ }
+}
+const showBlades=lawnEdges();

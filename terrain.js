@@ -11,11 +11,24 @@ function railPoint(distance){
  return [p.x,p.z]
 }
 const trackLine=Array.from({length:1001},(_,i)=>railPoint(i*lengthRail/1000));
+// Bucket whole segments, including those crossing a cell boundary. Planting
+// tests query only the bins under the proposed canopy or patch of lawn.
+const railBins=new Map();
+for(let i=1;i<trackLine.length;i++){
+ const [a,b]=trackLine[i-1],[x,z]=trackLine[i];
+ for(let u=floor(min(a,x)/16);u<=floor(max(a,x)/16);u++)
+  for(let v=floor(min(b,z)/16);v<=floor(max(b,z)/16);v++){
+   const k=u*128+v;
+   if(!railBins.has(k))railBins.set(k,[]);
+   railBins.get(k).push(i)
+  }
+}
 function nearTrack(x,z,r){
- for(let i=1;i<trackLine.length;i++){
-  if(abs(trackLine[i][0]-x)>r+3||abs(trackLine[i][1]-z)>r+3)continue;
-  if(distToSegment(x,z,trackLine[i-1],trackLine[i])<r)return true
- }
+ for(let u=floor((x-r)/16);u<=floor((x+r)/16);u++)
+  for(let v=floor((z-r)/16);v<=floor((z+r)/16);v++){
+   const bin=railBins.get(u*128+v);
+   if(bin)for(const i of bin)if(distToSegment(x,z,trackLine[i-1],trackLine[i])<r)return true
+  }
  return false
 }
 
@@ -235,7 +248,7 @@ function terrainMesh(){
   if(H[i]+H[i+w]+H[i+w+1]>0)idx.push(at(i),at(i+w),at(i+w+1));
   if(H[i]+H[i+w+1]+H[i+1]>0)idx.push(at(i),at(i+w+1),at(i+1))
  }
- surface(xyz,idx,0x8d9f53,grass,true)
+ surface(xyz,idx,0x7a964b,grass,true)
 }
 terrainMesh();
 

@@ -29,13 +29,127 @@ function crossingsOnFoot(){
 }
 crossingsOnFoot();
 
-// A low, pale hall with a raised central pavilion. Its long elevation faces
-// the bend between D and E and the spire is set back on the opposite side.
+// The two long elevations face each other across the lawn. Their shared
+// axis comes from the roof lines in the site aerial, not the diagonal quay.
+const courtAngle=.283;
+function courtPoint(u,y,v){
+ return [391.2+cos(courtAngle)*u+sin(courtAngle)*v,y,538.7-sin(courtAngle)*u+cos(courtAngle)*v]
+}
+function courtPlan(u,v){
+ const [x,,z]=courtPoint(u,0,v);
+ return [x,z]
+}
+function islandLoggia(){
+ const a=courtAngle,h=ground,stone=0xf3eddc,lintel=0xfffff4,base=0xd4c9b2;
+ const point=(u,y,v)=>courtPoint(u,h+y,v-15.3);
+ const slab=(u,y,v,w,d,l,c,m=solid)=>box(...point(u,y,v),w,d,l,c,m,a);
+ const wall=(u,v,w,l,H)=>{
+  const plan=rectPoly(...courtPlan(u,v-15.3),w,l,a);
+  polyBlock(plan,0,h+H)
+ };
+ footprints.push({poly:rectPoly(...courtPlan(0,-15.3),43.4,11.1,a),col:'#f1ead8'});
+ // Only the central room and piers are solid. Both arcades are walkable.
+ slab(0,.04,0,43.9,.19,11.35,0xe6dac5,paving);
+ slab(0,4.32,0,10.9,8.65,10.72,stone);
+ wall(0,0,10.9,10.72,14);
+ function arch(u,v,width,level,rise,side){
+  const outer=width/2,inner=outer-.305;
+  const rim=(t,r,offset)=>point(u+r*cos(t),level+rise*r/outer*sin(t),v+offset*side);
+  skinGrid(18,1,(s,q)=>rim(s*PI,mix(inner,outer,q),.061),lintel,solid);
+  skinGrid(18,1,(s,q)=>rim(s*PI,inner,-.63*q),base,solid);
+  skinGrid(18,1,(s,q)=>{
+   const p=rim(s*PI,outer,0);
+   p[1]=mix(p[1],h+level+rise+.21,q);return p
+  },stone,solid);
+  slab(u,level+rise-.14,v,.37,.54,.49,lintel)
+ }
+ for(const s of [-1,1]){
+  for(let j=0;j<=4;j++){
+   const u=s*(5.42+3.95*j);
+   for(const side of [-1,1]){
+    const v=side*5.06;
+    slab(u,3.49,v,.763,6.92,.84,stone);
+    for(const [y,w,H] of [[.39,1.15,.63],[.8,.982,.16],[5.39,1.04,.174],[5.58,1.18,.12]])
+     slab(u,y,v,w,H,w,lintel);
+    wall(u,v,.89,.91,7.4);
+    if(j)arch(u-1.975*s,v+side*.32,3.43,5.53,1.783,side)
+   }
+  }
+  for(const side of [-1,1])slab(13.29*s,7.77,side*5.412,15.95,1.04,.43,stone);
+  // Triangular pediments above the two short porticoes.
+  for(const side of [-1,1]){
+   const edge=(v,h)=>point(s*21.86,h,side*v);
+   surface([...edge(0,7.99),...edge(5.52,7.99),...edge(0,9.72)],[0,1,2],stone);
+   bar(edge(0,9.78),edge(5.78,8.02),.52,.205,lintel)
+  }
+  for(const v of [1.44,-1.44]){
+   const u=s*21.22;
+   cyl(...point(u,3.69,v),.285,7.32,stone);
+   wall(u,v,.63,.63,7.4)
+  }
+  slab(21.22*s,7.61,0,.59,1.31,10.54,stone);
+  for(let j of [-1,0,1]){
+   const u=3.24*j,v=s*5.38;
+   slab(u,2.86,v,2.33,5.51,.11,0x34494d,glass);
+   arch(u,v+s*.296,2.93,5.31,1.5,s);
+   for(let k of [-1,0,1])slab(u+.69*k,2.84,v+s*.12,.048,5.49,.068,bronze);
+   for(let y of [1.41,3.62,5.46])slab(u,y,v+s*.12,2.32,.052,.068,bronze);
+   for(let k of [-1,1])slab(u+k*1.4,2.79,v+s*.188,.32,5.48,.44,lintel)
+  }
+  // Low balustrade and paired urns on each wing.
+  for(let k=0;k<=6;k++){
+   const u=s*(6.1+2.46*k);
+   for(const side of [-1,1]){
+    const v=side*5.08;
+    slab(u,9.03,v,.37,.96,.41,stone);
+    if(k%2===0){
+     cyl(...point(u,9.63,v),.139,.32,lintel);
+     ball(...point(u,9.88,v),.249,.313,.25,lintel)
+    }
+   }
+  }
+  for(let j=-22;j<=22;j++)cyl(...point(.902*j,8.91,s*5.08),.056,.73,stone);
+  slab(0,9.35,s*5.08,42.32,.148,.269,stone)
+ }
+ for(const [y,w,d,H,c] of [[8.03,43.1,11.29,.39,stone],[8.31,43.64,11.61,.168,base],[8.52,43.98,11.83,.27,lintel],[8.71,42.07,10.22,.13,0xaaa48c]]){
+  slab(0,y,0,w,H,d,c)
+ }
+ for(const [y,w,H,c] of [[9.83,10.47,4.17,stone],[12.05,10.97,.28,lintel],[13.49,7.53,2.67,stone],[14.94,7.92,.286,lintel],[16.45,4.86,2.93,0x7c7b70],[18.08,5.32,.347,lintel],[18.44,4.44,.396,base]]){
+  slab(0,y,0,w,H,w,c)
+ }
+ for(const s of [-1,1]){
+  for(let k=-2;k<=2;k++){
+   slab(k*1.16,16.48,s*2.44,.236,2.93,.34,lintel);
+   slab(s*2.44,16.48,k*1.16,.34,2.93,.236,lintel)
+  }
+  for(const side of [-1,1])slab(s*4.92,10.18,side*5.26,.59,3.72,.48,lintel);
+  for(const y of [10.86,11.36])slab(0,y,s*5.259,10.31,.17,.214,base)
+ }
+ cyl(...point(0,19.08,0),1.02,.91,gilt,metal);
+ rod(point(0,19.38,0),point(0,30.76,0),.682,.682,0xd6a141,metal,new T.ConeGeometry(1,1,14));
+ ball(...point(0,30.54,0),.275,.294,.28,gilt,metal);
+ rod(point(0,30.54,0),point(0,32.16,0),.078,.078,bronze);
+ surface([...point(0,32.11,0),...point(0,31.42,0),...point(-1.33,32.05,0)],[0,1,2],bronze);
+ const path=(p,w)=>avenue(p.map(([u,v])=>courtPlan(u,v)),w);
+ path([[-22.7,-8.6],[0,-8.6],[22.7,-8.6]],2.36);
+ path([[-24.5,7.4],[.1,7.4],[24.8,7.4]],2.61);
+ for(const s of [-1,1]){
+  path([[s*22.3,-8.6],[s*24.91,-6],[s*25.88,2.7],[s*24.75,7.4],[s*24.73,21.04],[s*22.21,24.44],[s*16.41,25.61],[0,25.61]],2.34)
+ }
+ const gate=courtPlan(0,25.61);
+ avenue([courtPlan(0,21.04),gate,[401,572.5],[413.1,576.42],[422.9,575.4],[427.68,576.03],[431.4,578.12]],3.84);
+ // Paving for the two porticoes and the approach to the lawn.
+ for(const u of [-11.345,11.345])path([[u,-9],[u,-14.4]],2.23);
+ for(const [w,v] of [[11,-8.1],[9,7.82]])for(let k=0;k<2;k++)
+  slab(0,.079+.094*k,15.3+v+(v<0?-1:1)*k*.39,w-.52*k,.21,1.08,base,paving)
+}
+islandLoggia();
+
 function islandHall(){
- const x=396,z=563.1,a=.74;
+ const [x,z]=courtPlan(0,15.57),a=courtAngle;
  const pt=(u,y,v)=>[x+cos(a)*u+sin(a)*v,y,z-sin(a)*u+cos(a)*v];
  const slab=(u,y,v,w,h,d,c,m=solid)=>box(...pt(u,y,v),w,h,d,c,m,a);
- const pale=0xefe0c1,wall=0xefe3cc,tile=0x983f30;
+ const pale=0xefe0c1,wall=0xefe3cc,tile=0xa45540;
  const p=rectPoly(x,z,45.4,10.5,a);
  footprints.push({poly:p,col:'#d7bf99'});polyBlock(p,0,12.4);
  slab(0,6.15,0,45.4,7.55,10.5,pale);
@@ -66,7 +180,8 @@ function islandHall(){
    }
    if(abs(j)>2&&j%2===0){
     slab(u,10.62,4.66*side,1.38,1.53,1.5,ivory);
-    slab(u,10.69,5.43*side,.74,1.14,.15,0x40515d,glass)
+    slab(u,10.69,5.43*side,.74,1.14,.15,0x40515d,glass);
+    slab(u,11.41,4.79*side,1.62,.183,1.69,0x795552)
    }
   }
   for(let j=-7;j<=8;j++){
@@ -82,7 +197,22 @@ function islandHall(){
   slab(0,14.25,5.8*side,12.91,.49,.79,ivory)
  }
  for(let j=0;j<4;j++)slab(0,ground+.117*j,7.3-.38*j,10-j*.4,.32,2.4,limestone,paving);
- gradePatch([[-23,6],[23,6],[14,14],[-14,14]].map(([u,v])=>{const [X,,Z]=pt(u,0,v);return [X,Z]}),0x8ba04c,grass,.037)
+ for(const s of [-1,1]){
+  for(let y of [2.71,8.99,9.78])slab(22.79*s,y,0,.65,.34,11.78,ivory);
+  for(let j of [-5.07,-1.66,1.66,5.07]){
+   slab(22.83*s,6.02,j,.39,7.27,.4,ivory);
+   for(const y of [2.91,8.65])slab(22.91*s,y,j,.53,.42,.68,ivory)
+  }
+  for(let j of [-3.46,0,3.46]){
+   for(let k of [-1,1])slab(22.873*s,6,j+.3*k,.077,4.31,.051,pale);
+   for(let k of [-2,-1,1,2])slab(22.87*s,6+.79*k,j,.073,.053,1.73,pale);
+   slab(22.92*s,8.27,j,.33,.22,2.31,ivory);
+   slab(22.99*s,8.44,j,.4,.12,2.42,wall);
+   slab(22.75*s,6,j,.14,4.31,1.68,0x34464d,glass);
+   for(let i of [-1,1])slab(22.87*s,6,j+i, .28,4.56,.22,ivory);
+   for(let y of [3.82,5.99,8.19])slab(22.83*s,y,j,.21,.14,2.27,ivory)
+  }
+ }
 }
 islandHall();
 
@@ -142,7 +272,7 @@ function cutWall(index,start,finish,side,offset,glazed){
    if(u%2===0)rod(pt(u,.02),pt(u,1.21),.054,.054,bronze)
   }
   if(u%4===0)rod(a,pt(u,.07),.21,.23,limestone);
-  if(!glazed)ball(...pt(u,.32,.33),.78,.53,.72,0x577032,grass);
+  if(!glazed)hedge(...pt(u,.32,.33),.78,.53,.72,0x577032);
   const [x,,z]=pt(u+.5,0);
   block(x,z,.78,.78,ground,h(u)+.51)
  }
@@ -188,7 +318,7 @@ function cityPromenade(){
   box(657.56,h+.27,397.03,31.3,.07,.76,cream,trimLight)
  }
  gradePath([637,394],[687,394],4.9,0xe2d0ae,paving,.057);
- for(const x of [643,655,666])for(let k=-3;k<=3;k++)ball(x+k,2.96,396.61,.72,.66,.59,0x66813e,grass);
+ for(const x of [643,655,666])for(let k=-3;k<=3;k++)hedge(x+k,2.96,396.61,.72,.66,.59,0x66813e);
  for(const [a,b] of [[640,678],[690,736],[750,779]]){
   const x=(a+b)/2,w=b-a;
   box(x,8.6,473.26,w,.56,9.68,ivory,paving);

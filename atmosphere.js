@@ -28,7 +28,8 @@ const sky=new T.Mesh(new T.SphereGeometry(2760,40,24),new T.ShaderMaterial({
    #include <colorspace_fragment>
  }`
 }));
-sky.frustumCulled=false;sky.renderOrder=-20;scene.add(sky);
+// Draw the sky last among opaque objects so hidden clouds skip shading.
+sky.frustumCulled=false;sky.renderOrder=40;scene.add(sky);
 const mirror=new T.PerspectiveCamera(), reflected=new T.WebGLRenderTarget(2,2,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType});
 const mirrorVP={value:new T.Matrix4()};
 const water=new T.Mesh(new T.PlaneGeometry(1590,510),new T.ShaderMaterial({
