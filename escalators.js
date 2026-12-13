@@ -192,10 +192,10 @@ function escalatorSigns(st){
  const {es,style,upper,angle,part}=st;
  const {point:p,dir,u,mid,length:L}=es;
  for(const top of [false,true]){
-  const gallery=style==='gallery',s=top?L:0,f=top?1:-1;
+  const gallery=style==='gallery',s=top?L:(style==='college'?.8:.38),f=top?1:-1;
   const y=top?upper:platformY,roof=gallery?9.75:top?st.top-.23:upper-.45;
   const sign=top?'↓  1F   环湖站台':'↑  2F   '+st.destination;
-  const turn=angle+dir*f*PI/2,v=mid+es.laneSign*(top?.12:-.12),Y=y+2.87;
+  const turn=angle+dir*f*PI/2,v=mid+es.laneSign*(top?.12:-.21),Y=y+2.87;
   const arch=top&&gallery;
   part(u(s),Y,v,.11,.535,2.38,0x193332,metal);
   part(u(s),Y-.26,v,.132,.041,2.41,gilt,trimLight);

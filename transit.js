@@ -2,17 +2,18 @@
 // Each end has its own approach. Distances along a flight are measured horizontally.
 let escalatorRide=null,alightAt=null;
 function stationLanding(st,fromTrain=false){
- const h=platformY+1.72,es=st.es;
- const distance=st.style==='college'?1.83:st.style==='gallery'?3.56:st.style==='shell'?2.46:3.18;
+ const h=platformY+1.72,es=st.es,portrait=cam.aspect<.8;
+ const distance=st.style==='college'?2.07:st.style==='gallery'?3.56:st.style==='shell'?2.46:3.18;
  const u=es?es.u(-distance):2.18;
- const v=es?max(st.front+.81,es.center(false)-(fromTrain?1.18:cam.aspect<.8?-.28:.56)):3.11;
+ // The narrow view keeps both the hanging sign and the green comb in frame.
+ const v=es?(portrait?es.mid-.347*es.laneSign:max(st.front+.81,es.center(false)-(fromTrain?1.18:.56))):3.11;
  const [x,,z]=st.at(u,h,v);
  land(x,z,false,h);
  // Aim through the centre of the comb, including when arriving off-axis by train.
- const approachV=es?es.center(false)+(es.center(false)-v)*.51/distance:0;
+ const approachV=es&&!portrait?es.center(false)+(es.center(false)-v)*.51/distance:v;
  const [X,,Z]=es?es.point(0,h,approachV):st.at(2.18,h,9.24);
  aim(...cam.position.toArray(),X,h+(es ? .18 : -.15),Z);
- zoomFov=es?72:71;
+ zoomFov=es?(portrait?78:72):71;
  previousView=null;lastPOI=-1;release()
 }
 function enterStation(st,fromTrain=false){
