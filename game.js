@@ -22,7 +22,7 @@ function land(x,z,forward=false,eye=0){
   const n=1+Math.ceil(r*2.4);
   for(let j=0;j<n;j++){
    const a=j*TAU/n,X=x+r*cos(a),Z=z+r*sin(a),y=footing(X,Z,eye);
-   if(y===null)continue;
+   if(y===null||inTraffic(X,y+1.72,Z))continue;
    if(forward&&r<95){
     if([1,2.5,4.5,7].some(d=>footing(X+d*sin(yaw),Z-d*cos(yaw),eye)===null))continue
    }
@@ -43,6 +43,11 @@ const uprightViews={
 function nearView(p,view){return abs(p.x-view[0])<1&&abs(p.z-view[2])<1}
 function switchMode(next,silent=false){
  if(next===mode&&!silent)return;
+ if(mode==='car'&&next==='walk'&&!silent){
+  if(!dropOff||guestCar().hold)guestAction();
+  return
+ }
+ if(next!=='car')dropOff=false;
  if(next==='ride'&&!silent){
   const t=stoppedTrain(atPlatform());
   if(t)rideIndex=t.id
@@ -73,6 +78,8 @@ function switchMode(next,silent=false){
    pitch=min(pitch,-.09)
   }
   zoomFov=58
+ }else if(next==='car'){
+  chase=false;windowSide=0
  }else{
   lookOffset=0;pitch=-.035;zoomFov=78;chase=false;windowSide=0;
   rideView()
@@ -90,15 +97,16 @@ function fitOverview(){
 function toggleOverview(){
  resetTransit();
  if(lastPOI!==14){
-  previousView={position:cam.position.clone(),mode,lastPOI,yaw,pitch,zoomFov,chase,windowSide,lookOffset};
+  previousView={position:cam.position.clone(),mode,lastPOI,yaw,pitch,zoomFov,chase,windowSide,lookOffset,guestId,seatView,dropOff};
   go(14);return
  }
  if(!previousView){go(4);return}
  const saved=previousView;previousView=null;
  lastPOI=saved.lastPOI;
  switchMode(saved.mode,true);
- ({yaw,pitch,zoomFov,chase,windowSide,lookOffset}=saved);
+ ({yaw,pitch,zoomFov,chase,windowSide,lookOffset,guestId,seatView,dropOff}=saved);
  if(mode==='ride')rideView();
+ else if(mode==='car'){placeMotorcar(guestCar());carView()}
  else cam.position.copy(saved.position);
  updateMode();updatePlace();drawMaps();compass()
 }
@@ -123,6 +131,7 @@ function go(i){
  updatePlace();drawMaps();compass()
 }
 function resetWorld(){
+ $('guestMenu').close();
  $('manual').close();$('guide').close();
  go(4);daylight(1)
 }
@@ -170,6 +179,7 @@ function rideView(){
  }
 }
 function rideSwitch(){
+ if(mode==='car'){setCarSeat((seatView+1)%4);return}
  if(mode!=='ride')return;
  if(chase)chase=false;
  else if(windowSide===-1){windowSide=0;chase=true}
@@ -179,6 +189,7 @@ function rideSwitch(){
 }
 $('rideCam').onclick=rideSwitch;
 function nextTrain(){
+ if(mode==='car'){takeCar(1-guestId,seatView);return}
  if(mode!=='ride')return;
  alightAt=null;rideIndex=1-rideIndex;
  rideView();updateMode();updatePlace();drawMaps();
@@ -190,7 +201,9 @@ function look(dx,dy,speed){
  if(escalatorRide){
   escalatorRide.dx+=dx*k;escalatorRide.dy=clamp(escalatorRide.dy-dy*k,-1.2,1.28);return
  }
- if(mode==='ride'){
+ if(mode==='car'){
+  lookOffset+=dx*k;pitch=clamp(pitch-dy*k,seatView===3?-.07:-.8,seatView===3?.65:.7)
+ }else if(mode==='ride'){
   lookOffset=clamp(lookOffset+dx*k,-1.33,1.33);
   pitch=clamp(pitch-dy*k,chase?0:-.46,chase?.56:.43)
  }else{
@@ -240,6 +253,7 @@ for(let [id,key] of [['rise','KeyE'],['sink','KeyQ']]){
  $(id).onpointerup=$(id).onpointercancel=()=>keys.delete(key)
 }
 const shortcuts={
+ Digit4:()=>takeCar(0),Digit5:()=>takeCar(1),
  Digit1:()=>switchMode('walk'),Digit2:()=>switchMode('fly'),Digit3:()=>switchMode('ride'),
  KeyV:toggleOverview,KeyR:resetWorld,KeyC:rideSwitch,KeyX:nextTrain,KeyT:$('time').onclick,KeyH:$('hide').onclick,KeyM:$('mapButton').onclick,
  KeyF:$('fullscreen').onclick,Slash:$('help').onclick
@@ -259,6 +273,11 @@ window.addEventListener('keydown',e=>{
 window.onkeyup=e=>keys.delete(e.code);
 window.onblur=release;
 function updateMotion(dt){
+ if(mode==='car'){
+  if(dropOff&&guestCar().hold>0)leaveCar();
+  else carView();
+  return
+ }
  if(escalatorRide){moveEscalator(dt);return}
  if(mode==='ride'&&alightAt&&riding().hold>0&&stops[riding().idx]===alightAt){
   enterStation(alightAt,true);return
@@ -308,7 +327,7 @@ function updateMotion(dt){
    }else{
     const floor=footing(p.x,p.z,p.y);
     const change=before===null?0:abs(floor-before);
-    if(floor===null||abs(floor-(p.y-1.72))>1.22||change>.29+abs(p[axis]-old)*.92)p[axis]=old
+    if(floor===null||inTraffic(p.x,p.y,p.z)||abs(floor-(p.y-1.72))>1.22||change>.29+abs(p[axis]-old)*.92)p[axis]=old
    }
   }
  }
@@ -397,6 +416,15 @@ window.addEventListener('resize',resize);resize();
 // A shared ride link starts the lead set at a particular platform. Keep
 // the second one half a circuit away, with its own next stop and dwell.
 function followStationLink(){
+ $('guestMenu').close();
+ const guest=location.hash.toLowerCase().match(/^#(maybach|coaster)(?:-(right|left|follow|stop))?$/);
+ if(guest){
+  const id=Number(guest[1]==='coaster');
+  $('manual').close();$('guide').close();daylight(0);
+  if(guest[2]==='stop')waitAtStop(id);
+  else takeCar(id,[undefined,'right','left','follow'].indexOf(guest[2]));
+  return true
+ }
  const shore={'#shell':3,'#bean':17,'#white':24,'#fg':25,'#moon':0,'#town':7,'#lane':15,'#hill':6,'#forest':10,'#crescent':9,'#axis':8,'#bay':13,'#city':12,'#square':11,'#clock':16}[location.hash.toLowerCase()];
  if(shore!==undefined){
   $('manual').close();$('guide').close();go(shore);daylight(0);return true
@@ -434,9 +462,10 @@ function render(ms){
  const dt=last?min(.071,(ms-last)/1000):0;last=ms;
  const modalOpen=!!document.querySelector('dialog[open]');
  if(!modalOpen){
-  elapsed+=dt;moveTrain(dt);flyBirds(elapsed);updateMotion(dt);advanceEscalators(elapsed)
+  elapsed+=dt;moveTrain(dt);moveWalkers(dt);moveTraffic(dt);flyBirds(elapsed);
+  updateMotion(dt);drawWalkers();advanceEscalators(elapsed)
  }
- if(rumble)rumble.gain.value=mode==='ride'?.06+.44*riding().speed/12:.25*max(0,1-min(...cars.map(c=>c.position.distanceTo(cam.position)))/44);
+ if(rumble)rumble.gain.value=mode==='ride'?.06+.44*riding().speed/12:mode==='car'?.026+.011*guestCar().speed:.25*max(0,1-min(...cars.map(c=>c.position.distanceTo(cam.position)))/44);
  if(cascadeSound&&audioCtx.state==='running'){
   const {x,y,z}=cam.position,u=clamp(z,563,599);
   const here=inStation(x,z,2.4),belt=here?.st.es;
@@ -453,10 +482,10 @@ function render(ms){
  }
  clockU.value=elapsed;
  scene.fog.density=[.00128,.00155,.00174][timeId]*mix(1,.177,clamp((cam.position.y-125)/390,0,1));
- cam.rotation.set(mode==='ride'&&chase?chaseTilt:pitch,-yaw,0,'YXZ');
+ cam.rotation.set(mode==='car'||mode==='ride'&&chase?chaseTilt:pitch,-yaw,0,'YXZ');
  const desired=zoomFov+clamp((1.22-cam.aspect)*25,0,19);
  // Grow the near plane above the tallest tower so paths remain visible at aerial scale.
- const near=.15+max(0,cam.position.y-60)*.14;
+ const near=mode==='car'&&seatView!==3?.036:.15+max(0,cam.position.y-60)*.14;
  if(abs(cam.fov-desired)>.04||abs(near-cam.near)>.003){
   cam.near=near;
   cam.fov=started?mix(cam.fov,desired,1-Math.exp(-dt*15)):desired;cam.updateProjectionMatrix()

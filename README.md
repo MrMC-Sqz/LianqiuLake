@@ -8,6 +8,22 @@
 
 ![黄昏从东侧望向贝壳厅、拱桥和沿湖列车](assets/preview.jpg)
 
+## 坐接待车游园
+
+| [乘坐迈巴赫](https://mrmc-sqz.github.io/LianqiuLake/#maybach) | [乘坐考斯特](https://mrmc-sqz.github.io/LianqiuLake/#coaster) |
+| --- | --- |
+| [![学院东庭的迈巴赫](assets/maybach.jpg)](https://mrmc-sqz.github.io/LianqiuLake/#maybach-follow) | [![红豆站旁的考斯特](assets/coaster.jpg)](https://mrmc-sqz.github.io/LianqiuLake/#coaster-follow) |
+| **4** · D 区院落环线，约 597 米 | **5** · G 区湖滨环线，约 805 米 |
+| 学院东庭 → 弧形楼 → 林荫路 → 滨水路 | 红豆站 → 东庭 → 湖滨长廊 → 街心花园 |
+
+点底部「接待车」可以直接坐进车里，也可以选择在下一处站牌候车。车辆沿环线自动行驶。拖动看窗外或环顾车厢，按 **C** 依次切换前排、右窗、左窗和跟车视角，按 **X** 切换车型。地图上的青色和橙色车标也能直接乘坐。
+
+**上下车**　停稳后按 **G** 上下车。行驶中按 **G** 预约下一站下车，再按一次取消。手机上点相应按钮。到站后会落在车门侧的候车区。
+
+**换乘小火车**　从[红豆站候车点](https://mrmc-sqz.github.io/LianqiuLake/#coaster-stop)沿站房前方的路走约 10 米，左转进入二层，再乘扶梯到站台。考斯特在两个平交道口让列车先行。如果有人挡在道口出口，列车会在来车方向提前停车，等道路清空。两辆接待车都会避让步行玩家和斑马线上的行人。
+
+车型和车厢用代码建模，外形比例参考[梅赛德斯-迈巴赫 S 级](https://www.mercedes-benz.com.cn/content/dam/mb-vehicles-data-cn/2025/2025brochure/feb/Mercedes_Maybach_S-Class.pdf#page=31)、[S 480 车型参数](https://car.autohome.com.cn/config/spec/70555.html)和[丰田柯斯达车型参数](https://price.pcauto.com.cn/sg2815/config.html)。车身颜色、座位布置、环线、停靠点与运行安排均为漫游设计，未核实园区实际接待车的具体配置及行车路线。
+
 ## 看八个区的高低差
 
 [山顶俯瞰](https://mrmc-sqz.github.io/LianqiuLake/#hill) · [花树广场](https://mrmc-sqz.github.io/LianqiuLake/#garden-court) · [钟楼前](https://mrmc-sqz.github.io/LianqiuLake/#clock) · [弧顶厅入口](https://mrmc-sqz.github.io/LianqiuLake/#garden-vault) · [溪谷东阶](https://mrmc-sqz.github.io/LianqiuLake/#garden-brook)
@@ -200,7 +216,8 @@ F 区参考[华建集团环境院的广场实景](https://m.thepaper.cn/baijiaha
 
 | 操作 | 按键或手势 |
 | --- | --- |
-| 步行、飞行、乘车 | **1**、**2**、**3** 或底部按钮 |
+| 步行、飞行、环湖列车 | **1**、**2**、**3** 或底部按钮 |
+| 迈巴赫、考斯特 | **4**、**5** 或底部的「接待车」 |
 | 乘自动扶梯 | 走向入口的绿色箭头，或在附近按 **E**、点乘梯按钮 |
 | 上下车、预约下一站 | **G** 或点屏幕上的相应按钮 |
 | 移动 | **W A S D** 或方向键，按住 **Shift** 加速。飞行时 **Q** 下降，**E** 上升 |
@@ -246,6 +263,7 @@ F 区参考[华建集团环境院的广场实景](https://m.thepaper.cn/baijiaha
 - `grounds.js` 与 `bridges.js` 负责岸线、道路、桥梁和可行走表面。
 - `architecture.js`、`lakeside.js`、`town.js` 分别构建楼群、两座曲面展厅和水镇。
 - `westCourt.js` 建造 F 区楼群、广场、草坡与站房两翼。
+- `drives.js` 定义接待车道路、停靠区和道口。`vehicles.js` 生成汽车与内饰。`traffic.js` 控制行车、让行和乘坐视角。`crosswalks.js` 处理过街行人。
 - `tram.js` 生成轨道、列车并控制停站。`lineside.js` 建造跨线连廊、沿湖建筑、挡墙和道口。`gardens.js` 安排林带、草地和水岸植物，`trees.js` 生成树木枝干、叶片与灌木。
 - `stations.js`、`stationFronts.js` 和 `stationLinks.js` 建造站房、站台、广场入口、跨轨平台和出站通道。
 - `escalators.js` 生成自动扶梯与循环梯级。`transit.js` 处理乘梯、登车和预约下车。
@@ -262,6 +280,7 @@ F 区参考[华建集团环境院的广场实景](https://m.thepaper.cn/baijiaha
 ```sh
 python tools/pave.py
 python tools/check_walks.py
+python tools/check_traffic.py
 ```
 
 第一条命令在离线浏览器中提取实际道路，合并地面铺装并更新 `pavement.js`。第二条命令每隔约 0.14 个场景单位采样 47 条路线，检查碰撞、台阶、桥面和露台往返高度。另对其中 20 条路线的铺装逐点检查，独立台阶检查落脚高度。也可传入已发布的站点网址检查线上版本。
@@ -272,6 +291,8 @@ python tools/check_walks.py
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `1803e2f` | 40.3% | 18.3% | 15.1% | 16.9% | 23.0% | 11.8% | 11.8% | 20.5% |
 | 本版 | 6.8% | 10.0% | 9.6% | 10.1% | 11.9% | 10.9% | 11.3% | 9.2% |
+
+`tools/check_traffic.py` 在浏览器内检查车辆全程占用的空间、两处道口、行人优先、红豆站衔接、八个候车点和手机选车操作。可在命令末尾加站点网址测试线上版本。
 
 ## GitHub Pages
 

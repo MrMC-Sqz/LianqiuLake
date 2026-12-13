@@ -49,6 +49,7 @@ function stoppedTrain(p){
  if(p&&!p.up&&p.v<p.st.back-.17)return fleet.find(t=>t.hold>0&&stops[t.idx]===p.st)
 }
 function board(){
+ if(mode==='car'||atCurb()){guestAction();return}
  if(escalatorRide)return;
  if(mode==='ride'){
   const t=riding();
@@ -136,9 +137,11 @@ function stationStatus(){
  }else stairs.hidden=true;
  stairs.disabled=!!escalatorRide;
  const trainCaption=mode==='ride'?(riding().hold>0?'在'+stops[riding().idx].name+'下车':alightAt?'取消在'+alightAt.name+'下车':'下一站下车'):t?'搭乘 0'+(t.id+1)+' 号列车':'';
- action(ride,'G',trainCaption,'ride');
+ const waiting=atCurb();
+ const caption=mode==='car'?(guestCar().hold?'在'+curbStop(guestCar()).name+'下车':dropOff?'取消在'+curbStop(guestCar()).name+'下车':'下一站下车'):waiting?'乘坐'+waiting.line.name:trainCaption;
+ action(ride,'G',caption,mode==='car'||waiting?'car':'ride');
  $('stationActions').hidden=stairs.hidden&&ride.hidden;
- return name
+ return mode==='car'?carStatus():name
 }
 $('escalatorAction').onclick=()=>startEscalator();
 $('boardAction').onclick=board;

@@ -157,3 +157,39 @@ h2{margin:0 0 6px;font-weight:500;font-size:23px;letter-spacing:3px}small{font-s
  #atlas{margin:10px 0}
  #stationList{margin-bottom:9px}
 }
+
+/* Guest vehicle selector */
+#guestMenu{width:min(710px,94vw);padding:clamp(16px,3vw,26px);line-height:1.5}
+#guestMenu .dialogTitle{margin:0 0 18px}
+.guestChoices{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.guestChoices article{border:1px solid #ffffff38;border-radius:16px;overflow:hidden;background:#fff1}
+.guestChoices button{width:100%;transition:background .2s,color .2s}
+.guestChoices button:hover,.guestChoices button:focus-visible{background:#fff1;color:var(--gold);outline-offset:-3px}
+.guestRide{display:block;text-align:left}
+.guestRide img{width:100%;height:auto;display:block}
+.guestRide span{display:grid;grid-template-columns:1fr auto;align-items:center;padding:14px 15px 13px;gap:3px}
+.guestRide b{font-weight:500;font-size:19px;letter-spacing:2px}
+.guestRide small{grid-column:1;font-size:12px;letter-spacing:0}
+.guestRide strong{grid-area:1/2/3/3;display:flex;align-items:center;gap:5px;padding:8px 10px 8px 13px;background:#ffdc9f;color:#132938;border-radius:28px;font-size:14px;font-weight:500}
+.guestRide kbd{color:inherit;background:none;border-color:#13293851;font-size:11px;text-align:center}
+.guestWait{border-top:1px solid #fff2;padding:12px 4px;color:#f6e7cb;font-size:14px}
+#guestMenu p{color:#c2d2da;margin:16px 0 0;font-size:13px}
+#playbar nav button{padding:0 clamp(11px,1.2vw,20px)}
+@media(min-width:851px) and (max-width:1180px){#radar{display:none}#where{font-size:17px;letter-spacing:.03em}}
+@media(max-width:630px),(pointer:coarse){.guestRide kbd{display:none}.guestRide strong{padding:6px 10px}}
+@media(max-width:540px){
+ .guestChoices{grid-template-columns:1fr;gap:12px}
+ .guestRide{display:grid;grid-template-columns:46% auto;gap:0}
+ .guestRide img{height:100%;object-fit:cover}
+ .guestRide span{padding:10px;gap:4px}
+ .guestRide strong{grid-area:1/2/2/3;font-size:12px}
+ .guestRide b{font-size:16px}.guestRide small{grid-column:1/3;font-size:11px}
+ .guestWait{padding:9px 0;font-size:13px}
+ #guestMenu p{font-size:12px}
+ #playbar nav button{padding:0 clamp(6px,calc(9vw - 23px),12px);gap:5px}
+}
+@media(max-width:365px){#playbar nav button{letter-spacing:0}#guestMenu{padding:12px}.guestRide b{letter-spacing:0}}
+@media(max-height:490px) and (min-width:541px){#guestMenu{padding:13px}#guestMenu .dialogTitle{margin-bottom:9px}.guestRide img{height:33vh;object-fit:cover}.guestRide span{padding:5px 10px}.guestWait{padding:7px}#guestMenu p{margin-top:9px}}
+
+.motorMark{position:absolute;transform:translate(-50%,-50%);gap:4px;border:1px solid #fff4da;padding:4px 6px;color:#112d38;font-size:11px;line-height:1;white-space:nowrap;font-weight:600;border-radius:20px;box-shadow:0 2px 5px #0004}
+.motorMark svg{width:14px;height:14px}.motorMark:hover,.motorMark:active{transform:translate(-50%,-50%) scale(1.09);color:#000;z-index:3}

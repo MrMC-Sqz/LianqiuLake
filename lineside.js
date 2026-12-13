@@ -289,7 +289,8 @@ function cutWall(index,start,finish,side,offset,glazed){
 cutWall(7,-68,-22,1,7.92,true);
 cutWall(7,17,33,1,7.18,true);
 cutWall(5,219,264,1,4.41,false);
-cutWall(6,89,129,-1,6.34,true);
+// Leave a break for the eastern road crossing.
+cutWall(6,89,108,-1,6.34,true);
 
 // White arch arcade following the water-town curve, close to the train.
 function canalArcade(){

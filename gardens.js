@@ -110,7 +110,7 @@ function gardens(){
  }
  for(let z=209;z<792;z+=7)tree(rnd(29,54),z,rnd(9,19),pick(foliage.slice(0,7)),true);
  for(let [x,z] of [[1084,562],[1038,596],[1001,555],[684,474],[915,544],[708,546],[611,476.4],[986,602],[977,551],[934,615]]){
-  if(free(x,z,2)&&hillAt(x,z)<ground+.07)bench(x,z)
+  if(free(x,z,2)&&hillAt(x,z)<ground+.07&&!nearDrive(x,z,1.4))bench(x,z)
  }
 }
 gardens();

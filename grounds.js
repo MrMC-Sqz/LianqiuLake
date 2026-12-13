@@ -170,7 +170,7 @@ function twinLamp(x,y,z,h){
  }
 }
 function lamp(x,z,h=4.3){
- if(inStation(x,z,.61)||onStationPath(x,z,.46)||gardenClear(x,z,.68))return;
+ if(nearDrive(x,z,.2)||inStation(x,z,.61)||onStationPath(x,z,.46)||gardenClear(x,z,.68))return;
  const y=hillAt(x,z)+.04,area=regionAt(x,z);
  cyl(x,y+.14,z,.23,.28,slate);cyl(x,y+.47,z,.144,.47,iron);cyl(x,y+h*.5,z,.07,h,iron);
  shade(x,y,z,1.65);block(x,z,.19,.19,0,h+y+.7);

@@ -67,7 +67,7 @@ function tracks(){
   const inlet=x>400&&x<560&&z>294&&z<390;
   const wet=inlet?!landHere((x+a)/2,(z+b)/2):!landHere(x,z);
   // The bridge approaches cross the grass track at grade.
-  const paved=pavedRail(d+step*.5)||(inlet&&!wet&&onWalk(x,z,.38));
+  const paved=roadCrossing(x,z)||pavedRail(d+step*.5)||(inlet&&!wet&&onWalk(x,z,.38));
   if(wet){
    link([x,z],[a,b],4.96,2.426,ivory);
    if(pier++%8===0)cyl(x,1.07,z,.82,2.18,limestone)
@@ -224,7 +224,7 @@ function moveTrain(dt){
    if(!t.hold)t.idx=(t.idx+1)%stops.length
   }else{
    const left=wrapRail(stops[t.idx].d-t.distance);
-   t.speed=min(12.1,t.speed+2.24*dt,sqrt(4.92*left));
+   t.speed=min(12.1,t.speed+2.24*dt,sqrt(4.92*left),dt?railTrafficLimit(t):Infinity);
    if(left<max(.008,t.speed*dt)){
     t.distance=stops[t.idx].d;t.speed=0;t.hold=3.35
    }else t.distance=wrapRail(t.distance+t.speed*dt)

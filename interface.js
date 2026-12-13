@@ -15,6 +15,7 @@ const icons={
  mouse:'M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0zM12 6v4',
  fly:'M21 3 3 10l8 3 3 8zM11 13 21 3',
  walk:'M14.5 4a1.75 1.75 0 1 1-3.5 0 1.75 1.75 0 1 1 3.5 0M5 12l2-3 5-1.8 3.2 4.4 4 1.4M12 7.5 10.4 14 15 17l1 5M10.5 14 9 18l-4 3',
+ car:'M3 11l2.5-6h13l2.5 6v8h-3v-2H6v2H3zM3 11h18M6 14h2m8 0h2M2 9h1m18 0h1',
  ride:'M5 6q0-3 7-3t7 3v10q0 3-3 3H8q-3 0-3-3zM6 7h12M6 13h12M12 7v6M8 16h1m6 0h1M8 19l-2 3m10-3 2 3',
  view:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0'
 };
@@ -24,19 +25,30 @@ $('audio').innerHTML=icon('mute');
 $('restore').innerHTML=icon('hide');
 $('mapButton').innerHTML=icon('map')+'园区地图 <kbd>M</kbd>';
 document.querySelectorAll('.close').forEach(b=>{b.innerHTML=icon('close');b.onclick=()=>b.closest('dialog').close()});
-const modeNames={walk:'步行',fly:'飞行',ride:'乘车'};
+const modeNames={walk:'步行',fly:'飞行',ride:'列车',car:'接待车'};
 for(const [id,label] of Object.entries(modeNames)){
  $(id).innerHTML=icon(id)+label;
- $(id).onclick=()=>switchMode(id)
+ $(id).onclick=id==='car'?()=>openGuestPicker():()=>switchMode(id)
+}
+function openGuestPicker(){
+ document.querySelectorAll('.guestChoices article').forEach((card,id)=>{
+  const s=curbStop(traffic[id]),wait=card.querySelector('.guestWait');
+  card.querySelector('.guestRide').onclick=()=>{$('guestMenu').close();takeCar(id)};
+  wait.textContent='到'+s.name+'候车';
+  wait.onclick=()=>{$('guestMenu').close();waitAtStop(id)}
+ });
+ modal('guestMenu')
 }
 function updateMode(){
+ const passenger=mode==='ride'||mode==='car';
  for(const id in modeNames)$(id).setAttribute('aria-pressed',mode===id?'true':'false');
- $('rideCam').hidden=mode!=='ride';$('stick').hidden=mode==='ride';$('altitude').hidden=mode!=='fly';
- $('otherTrain').hidden=mode!=='ride';
- $('otherTrain').innerHTML=icon('ride')+'换乘 0'+(2-rideIndex)+' 号';
- $('rideCam').innerHTML=icon('view')+(chase?'切至前排':windowSide===1?'看左侧窗':windowSide===-1?'跟车视角':'看右侧窗');
+ $('rideCam').hidden=!passenger;$('stick').hidden=passenger;$('altitude').hidden=mode!=='fly';
+ $('otherTrain').hidden=!passenger;
+ $('otherTrain').title=mode==='car'?'换乘另一辆接待车 X':'换乘另一列车 X';
+ $('otherTrain').innerHTML=mode==='car'?icon('car')+'换乘'+drives[1-guestId].name:icon('ride')+'换乘 0'+(2-rideIndex)+' 号';
+ $('rideCam').innerHTML=mode==='car'?icon('view')+['看右侧窗','看左侧窗','跟车视角','切至前排'][seatView]:icon('view')+(chase?'切至前排':windowSide===1?'看左侧窗':windowSide===-1?'跟车视角':'看右侧窗');
  const keys=seq=>'<div>'+seq.split(' ').map(k=>'<kbd>'+k+'</kbd>').join('')+'</div>';
- $('keys').innerHTML=(mode==='ride'?keys('C')+'<span>切换视角</span>':keys('W A S D')+'<span>移动</span>')+
+ $('keys').innerHTML=(passenger?keys('C')+'<span>切换视角</span>':keys('W A S D')+'<span>移动</span>')+
  '<div>'+icon('mouse')+'</div><span>'+(document.pointerLockElement?'转向':'拖动视角')+'</span>'+
  (mode==='fly'?keys('Q E')+'<span>下降 / 上升</span>'+keys('V')+'<span>'+(lastPOI===14?'返回原处':'全园俯瞰')+'</span>':mode==='walk'?keys('Shift')+'<span>加速</span>':'')
 }
@@ -229,38 +241,76 @@ function carDot(c,x,y,a,k){
  c.save();c.translate(x,y);c.rotate(-a);c.scale(k,k);c.fillStyle='#d54334';c.strokeStyle='#fff6dd';c.lineWidth=2;
  c.beginPath();c.roundRect(-6,-12,12,24,4);c.fill();c.stroke();c.restore()
 }
+// Reuse the projected centre lines on both maps. Only the vehicle markers move.
+const motorPaths=drives.map(line=>{
+ const path=new Path2D();
+ line.path.forEach(({x,z},i)=>path[i?'lineTo':'moveTo'](mapX(x),mapZ(z)));
+ path.closePath();return path
+});
+function paintMotorRoutes(c,large){
+ c.save();c.lineJoin='round';
+ for(const {line,id,pose} of traffic){
+  const path=motorPaths[id];
+  c.strokeStyle='#173445bd';c.lineWidth=large?8:4;c.stroke(path);
+  c.strokeStyle=line.color;c.lineWidth=large?4.5:2;c.stroke(path);
+  c.strokeStyle='#123143';c.lineWidth=large?2:1;
+  for(const s of line.halts){
+   c.beginPath();c.arc(mapX(s.x),mapZ(s.z),large?6:3,0,TAU);
+   c.fillStyle='#fff4dc';c.fill();c.stroke()
+  }
+  if(!large&&mode==='car'&&id===guestId)continue;
+  c.save();c.translate(mapX(pose.x),mapZ(pose.z));c.rotate(-pose.angle);
+  const k=large?1.8:.76;
+  c.scale(k,k);
+  c.fillStyle=line.color;c.lineWidth=1.75;
+  c.beginPath();c.moveTo(0,11);c.lineTo(-6,4);c.lineTo(-6,-8);c.lineTo(6,-8);c.lineTo(6,4);c.closePath();
+  c.fill();c.stroke();c.fillStyle='#163549';c.fillRect(-4,0,8,4);c.restore()
+ }
+ c.restore()
+}
 function drawMaps(large=false){
  const x=mapX(cam.position.x),z=mapZ(cam.position.z);
  const dots=fleet.map(({distance})=>{const t=trainPose(distance-6);return [mapX(t.x),mapZ(t.z),t.angle]});
  if(large){
-  const c=$('map').getContext('2d');c.drawImage(mapBase,0,0);
-  // Keep both train selectors clear of the district labels as the layout changes.
+  const c=$('map').getContext('2d');c.drawImage(mapBase,0,0);paintMotorRoutes(c,true);
+  // Keep selectors clear of district labels and other vehicles.
   const k=($('map').clientWidth||940)/MW;
   const fixed=Array.from($('layoutMap').querySelectorAll('.poi'),p=>[
    parseFloat(p.style.left)/100*MW*k,parseFloat(p.style.top)/100*MH*k,
    (p.offsetWidth||95)/2+25,(p.offsetHeight||29)/2+15
   ]);
-  dots.forEach(([tx,tz,a],i)=>{
+  const markers=dots.map(([tx,tz,a],i)=>({tx,tz,a,i}));
+  for(const car of traffic)markers.push({tx:mapX(car.pose.x),tz:mapZ(car.pose.z),car,i:car.id});
+  for(const {tx,tz,a,i,car} of markers){
+   const pad=car?13:0;
    let u=tx*k,v=tz*k;
-   const free=(x,y)=>x>=24&&x<=MW*k-24&&y>=16&&y<=MH*k-16&&fixed.every(([X,Y,w,h])=>abs(x-X)>w||abs(y-Y)>h);
+   const free=(x,y)=>x>=24+pad&&x<=MW*k-24-pad&&y>=16&&y<=MH*k-16&&fixed.every(([X,Y,w,h])=>abs(x-X)>w+pad||abs(y-Y)>h);
    search:for(let r=0;r<=148;r+=8)for(let j=0;j<16;j++){
     const x=tx*k+sin(j*PI/8)*r,y=tz*k+cos(j*PI/8)*r;
     if(free(x,y)){u=x;v=y;break search}
    }
    if(abs(u-tx*k)+abs(v-tz*k)>10){
-    c.strokeStyle='#ad3425';c.lineWidth=2.8;c.beginPath();c.moveTo(tx,tz);c.lineTo(u/k,v/k);c.stroke()
+    c.strokeStyle=car?'#183237':'#ad3425';c.lineWidth=2.8;c.beginPath();c.moveTo(tx,tz);c.lineTo(u/k,v/k);c.stroke()
    }
-   carDot(c,tx,tz,a,1.49);
-   let b=$('trainMark'+i);
+   if(!car)carDot(c,tx,tz,a,1.49);
+   const id=(car?'motorMark':'trainMark')+i;
+   let b=$(id);
    if(!b){
-    b=document.createElement('button');b.id='trainMark'+i;b.className='trainMark';
-    b.innerHTML=icon('ride')+'0'+(i+1);
-    b.onclick=()=>{rideIndex=i;$('guide').close();go(2)};
+    b=document.createElement('button');b.id=id;
+    if(car){
+     b.className='motorMark';b.style.background=car.line.color;
+     b.innerHTML=icon('car')+car.line.name;
+     b.onclick=()=>{$('guide').close();takeCar(i)}
+    }else{
+     b.className='trainMark';b.innerHTML=icon('ride')+'0'+(i+1);
+     b.onclick=()=>{rideIndex=i;$('guide').close();go(2)}
+    }
     $('layoutMap').appendChild(b)
    }
-   b.title='乘坐 0'+(i+1)+' 号列车';
+   b.title=car?'乘坐'+car.line.name:'乘坐 0'+(i+1)+' 号列车';
    b.style.left=u*100/(MW*k)+'%';b.style.top=v*100/(MH*k)+'%';
-  });
+   fixed.push([u,v,48+pad,26]);
+  }
   arrow(c,x,z,yaw,1.68)
  }
  if($('radar').offsetWidth){
@@ -268,6 +318,8 @@ function drawMaps(large=false){
   c.fillStyle='#97ac87';c.fillRect(0,0,350,350);
   c.drawImage(mapBase,175-x*scale,175-z*scale,MW*scale,MH*scale);
   c.fillStyle='#10263542';c.fillRect(0,0,350,350);
+  c.save();c.translate(175-x*scale,175-z*scale);c.scale(scale,scale);
+  paintMotorRoutes(c,false);c.restore();
   dots.forEach(([tx,tz,a],i)=>{if(mode!=='ride'||i!==rideIndex)carDot(c,175+(tx-x)*scale,175+(tz-z)*scale,a,1.38)});
   arrow(c,175,175,yaw,1.82)
  }
@@ -275,7 +327,9 @@ function drawMaps(large=false){
 $('map').onclick=e=>{
  const rect=$('map').getBoundingClientRect();
  const x=827+(e.clientX-rect.left-rect.width*.5)/rect.width*MW/unitMap,z=505+(e.clientY-rect.top-rect.height*.5)/rect.height*MH/unitMap;
- $('guide').close();relocate(x,z)
+ $('guide').close();
+ const car=traffic.find(q=>hypot(q.pose.x-x,q.pose.z-z)<13);
+ if(car)takeCar(car.id);else relocate(x,z)
 };
 function compass(){
  const ctx=$('compass').getContext('2d'),degrees=yaw*180/PI;
@@ -294,11 +348,19 @@ function updatePlace(){
  const {x,z,y}=cam.position;
  const district={A:'山顶聚落',B:'江南水镇',C:'经典轴线',D:'大学院落',E:'森林小镇',F:'广场小镇',G:'城市街区',H:'湖岸街区'}[regionAt(x,z)]||'练秋湖畔';
  const slopeView=mode==='walk'&&lastPOI>=20&&((lastPOI===20&&abs(z-338)<4&&x>=953&&x<=1014)||(lastPOI===21&&abs(x-1119.5)<4&&z>=403&&z<=443)||(lastPOI===22&&abs(x-218)<8&&z>=555&&z<613)||(lastPOI===23&&abs(z-543)<5&&x>=1244&&x<=1285));
- const name=stationStatus()||(slopeView?places[lastPOI][0]:mode!=='ride'&&lastPOI>=0&&lastPOI!==14&&places[lastPOI][3]&&cam.position.distanceTo(V(...(cam.aspect<.91&&uprightViews[lastPOI]||places[lastPOI][3]).slice(0,3)))<2?places[lastPOI][0]:mode==='ride'?'0'+(rideIndex+1)+' · '+(riding().hold>0?'已到 ':'前往 ')+stops[riding().idx].name:y>360?'园区全景':abs(x-crossings[2].atZ(z).x)<5&&z>=553&&z<=648&&y>crossings[2].atZ(z).y?'拱桥':abs(x-moonX(z))<5&&z>=moonAxis.north&&z<=moonAxis.south&&y>8?'月亮桥':abs(x-crossings[1].atZ(z).x)<6&&z>456&&z<593&&y>=10?'彩虹桥':abs(x-517)<32&&abs(z-423)<16?'红豆厅':abs(x-1031)<26&&abs(z-520)<24?'贝壳厅':abs(x-1123)<45&&abs(z-441)<13?'临湖长廊':onLake(x,z)?'练秋湖':district);
+ const bay=waitingBay();
+ const name=stationStatus()||(bay?bay.s.name+' · '+bay.car.line.name:slopeView?places[lastPOI][0]:mode!=='ride'&&lastPOI>=0&&lastPOI!==14&&places[lastPOI][3]&&cam.position.distanceTo(V(...(cam.aspect<.91&&uprightViews[lastPOI]||places[lastPOI][3]).slice(0,3)))<2?places[lastPOI][0]:mode==='ride'?'0'+(rideIndex+1)+' · '+(riding().hold>0?'已到 ':'前往 ')+stops[riding().idx].name:y>360?'园区全景':abs(x-crossings[2].atZ(z).x)<5&&z>=553&&z<=648&&y>crossings[2].atZ(z).y?'拱桥':abs(x-moonX(z))<5&&z>=moonAxis.north&&z<=moonAxis.south&&y>8?'月亮桥':abs(x-crossings[1].atZ(z).x)<6&&z>456&&z<593&&y>=10?'彩虹桥':abs(x-517)<32&&abs(z-423)<16?'红豆厅':abs(x-1031)<26&&abs(z-520)<24?'贝壳厅':abs(x-1123)<45&&abs(z-441)<13?'临湖长廊':onLake(x,z)?'练秋湖':district);
  if($('where').textContent!==name)$('where').textContent=name;
  const gauge=$('gradeInfo');
- gauge.hidden=mode!=='walk';
- if(!gauge.hidden){
+ gauge.hidden=mode!=='walk'&&mode!=='car';
+ if(mode==='car'){
+  const car=guestCar();
+  const label=car.hold?Math.ceil(car.hold)+' 秒后发车':Math.round(car.speed*3.6)+' km/h';
+  if(gauge.textContent!==label)gauge.textContent=label
+ }else if(bay){
+  const label=atCurb()?'已停靠 · '+Math.ceil(bay.car.hold)+' 秒后发车':'距本站 '+bay.metres+' m';
+  if(gauge.textContent!==label)gauge.textContent=label
+ }else if(!gauge.hidden){
   const rise=max(0,(escalatorRide?y-1.72:floorAt(x,z,y)??ground)-ground);
   const label='相对湖岸  +'+rise.toFixed(1)+' m';
   if(gauge.textContent!==label)gauge.textContent=label
