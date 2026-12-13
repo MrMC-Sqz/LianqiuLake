@@ -31,9 +31,8 @@ crossingsOnFoot();
 
 // The two long elevations face each other across the lawn. Their shared
 // axis comes from the roof lines in the site aerial, not the diagonal quay.
-const courtAngle=.283;
 function courtPoint(u,y,v){
- return [391.2+cos(courtAngle)*u+sin(courtAngle)*v,y,538.7-sin(courtAngle)*u+cos(courtAngle)*v]
+ return [courtX+cos(courtAngle)*u*courtWidth+sin(courtAngle)*v,y,courtZ-sin(courtAngle)*u*courtWidth+cos(courtAngle)*v]
 }
 function courtPlan(u,v){
  const [x,,z]=courtPoint(u,0,v);
@@ -42,12 +41,12 @@ function courtPlan(u,v){
 function islandLoggia(){
  const a=courtAngle,h=ground,stone=0xf3eddc,lintel=0xfffff4,base=0xd4c9b2;
  const point=(u,y,v)=>courtPoint(u,h+y,v-15.3);
- const slab=(u,y,v,w,d,l,c,m=solid)=>box(...point(u,y,v),w,d,l,c,m,a);
+ const slab=(u,y,v,w,d,l,c,m=solid)=>box(...point(u,y,v),w*courtWidth,d,l,c,m,a);
  const wall=(u,v,w,l,H)=>{
-  const plan=rectPoly(...courtPlan(u,v-15.3),w,l,a);
+  const plan=rectPoly(...courtPlan(u,v-15.3),w*courtWidth,l,a);
   polyBlock(plan,0,h+H)
  };
- footprints.push({poly:rectPoly(...courtPlan(0,-15.3),43.4,11.1,a),col:'#f1ead8'});
+ footprints.push({poly:rectPoly(...courtPlan(0,-15.3),43.4*courtWidth,11.1,a),col:'#f1ead8'});
  // Only the central room and piers are solid. Both arcades are walkable.
  slab(0,.04,0,43.9,.19,11.35,0xe6dac5,paving);
  slab(0,4.32,0,10.9,8.65,10.72,stone);
@@ -137,7 +136,7 @@ function islandLoggia(){
   path([[s*22.3,-8.6],[s*24.91,-6],[s*25.88,2.7],[s*24.75,7.4],[s*24.73,21.04],[s*22.21,24.44],[s*16.41,25.61],[0,25.61]],2.34)
  }
  const gate=courtPlan(0,25.61);
- avenue([courtPlan(0,21.04),gate,[401,572.5],[413.1,576.42],[422.9,575.4],[427.68,576.03],[431.4,578.12]],3.84);
+ avenue([courtPlan(0,21.04),gate,[417.2,568.6],[422.5,572.3],[427.59,575.15],[431.4,578.12]],3.84);
  // Paving for the two porticoes and the approach to the lawn.
  for(const u of [-11.345,11.345])path([[u,-9],[u,-14.4]],2.23);
  for(const [w,v] of [[11,-8.1],[9,7.82]])for(let k=0;k<2;k++)
@@ -147,14 +146,14 @@ islandLoggia();
 
 function islandHall(){
  const [x,z]=courtPlan(0,15.57),a=courtAngle;
- const pt=(u,y,v)=>[x+cos(a)*u+sin(a)*v,y,z-sin(a)*u+cos(a)*v];
- const slab=(u,y,v,w,h,d,c,m=solid)=>box(...pt(u,y,v),w,h,d,c,m,a);
+ const pt=(u,y,v)=>courtPoint(u,y,v+15.57);
+ const slab=(u,y,v,w,h,d,c,m=solid)=>box(...pt(u,y,v),w*courtWidth,h,d,c,m,a);
  const pale=0xefe0c1,wall=0xefe3cc,tile=0xa45540;
- const p=rectPoly(x,z,45.4,10.5,a);
+ const p=rectPoly(x,z,45.4*courtWidth,10.5,a);
  footprints.push({poly:p,col:'#d7bf99'});polyBlock(p,0,12.4);
  slab(0,6.15,0,45.4,7.55,10.5,pale);
  slab(0,11.9,0,12.45,4.77,11.76,wall);
- hip(x,z,46.11,10.94,9.84,2.95,tile,a);hip(x,z,12.96,12.12,14.37,2.98,tile,a);
+ hip(x,z,46.11*courtWidth,10.94,9.84,2.95,tile,a);hip(x,z,12.96*courtWidth,12.12,14.37,2.98,tile,a);
  for(const side of [-1,1]){
   for(let j=-7;j<=7;j++){
    const u=3*j,v=side*(abs(j)<3?5.52:5.38);

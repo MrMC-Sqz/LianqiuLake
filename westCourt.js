@@ -135,26 +135,45 @@ foldedQuay();
 // A paved walk, two rows of lawn panels and a cross axis through the square.
 // The paving and planter edges use the same triangles as foot contact.
 function squareWalk(){
- for(const [a,b,w] of [
-  [[171,388],[202,392],9],[[201,392],[245,394],9.2],
-  [[245,394],[288,394],18.6],[[287,395],[306,395],7.2],[[199,392],[220,351],4],
-  [[219,351],[221,327],3.6],[[218,393],[228,434],4],[[228,434],[248,446],3.3],
-  [[231,393],[201,438],3.8],[[252,394],[264,340],4],[[264,340],[320,344],3.4],
-  [[254,395],[238,425],4],[[282,396],[285,413],3.5],[[279,391],[315,393],4.6],
-  [[213,396],[203,437],3.4],[[172,392],[172,422],3.4]
- ]){
+ for(const [a,b,w] of squarePaths){
   path(a,b,w,0xddccb4,paving,2.469)
  }
- for(let x=174;x<289;x+=5){
-  const z=clamp(388+(x-174)*.15,388,394);
+ // Broad stairs at the high end, then a lawn landing and a shorter flight.
+ // Treads are above the sloping pavement and share a profile with walking.
+ for(const f of plazaFlights){
+  const n=f.n,run=(f.end-f.x)/n;
+  const y=j=>ground+.104+mix(f.high,f.low,j/n);
+  gardenDeck((f.x+f.end)/2,f.z,f.end-f.x,f.width,
+   x=>y(clamp(floor((x-f.x)/run),0,n-1)));
+  for(let j=0;j<n;j++){
+   const x=f.x+(j+.5)*run,Y=y(j);
+   box(x,Y-.168,f.z,run+.006,.336,f.width,0xe9e0cc,paving);
+   box(x+run*.5-.046,Y+.004,f.z,.078,.012,f.width,0xc1aa83,metal,0,false);
+   if(j%3===0)for(const side of [-1,1]){
+    const m=min(3,n-j),w=run*m,z=f.z+side*(f.width/2+.87),u=f.x+j*run+w*.5;
+    box(u,Y-.226,z,w,.76,1.74,0xd8d1be,paving);
+    box(u,Y+.168,z,w-.06,.085,1.74,ivory);
+    if(j%6===0)hedge(u,Y+.61,z,w*.86,.47,1.37,0x679143)
+   }
+  }
+ }
+ for(let x=174;x<205;x+=5){
+  const z=388+(x-174)*.15;
   gradePath([x,z-4],[x,z+4],.153,0xad967e,paving,.081)
  }
- for(let i=0;i<3;i++)for(let s of [-1,1]){
-  const x=251.3+i*10.2,z=394.8+4.62*s;
-  gradePatch(rectPoly(x,z,9.55,6.5),0xf6e8d3,paving,.092);
-  gradePatch(rectPoly(x,z,8.96,5.94),i%2?0x769542:0x769244,grass,.113)
+ for(let x of [235.2,247.99])for(const z of [389.8,398.6]){
+  gradePatch(rectPoly(x,z,12.41,7.34),0xf6e8d3,paving,.092);
+  gradePatch(rectPoly(x,z,11.89,6.85),0x769244,grass,.113)
  }
- for(const [x,z] of [[180,382],[184,397],[203,384],[216,399],[232,386],[238,400],[245,386],[279,402],[287,388],[303,398]]){
+ // The dark shallow basin is set below the lawn, alongside the axial walk.
+ const basin=rectPoly(275.5,394,19.8,12.8);
+ shapeFloor(basin,ground+.127,0x1c3c44,lakeGlass);
+ outline(basin,ground+.13,.39,.27,limestone,paving);
+ polyBlock(basin,ground-.1,ground+2);
+ for(let u of [269,275.5,282])for(let v of [387.47,400.53]){
+  box(u,ground+.205,v,1.35,.078,.087,cream,trimLight,0,false)
+ }
+ for(const [x,z] of [[180,382],[184,397],[203,384],[216,401.45],[232,386],[238,400],[245,386],[280,408.5],[287.5,382.7],[303,398]]){
   lamp(x,z,3.9)
  }
  for(const z of [383.1,399.7])for(const x of [179.7,187.5,195.3,203.1]){

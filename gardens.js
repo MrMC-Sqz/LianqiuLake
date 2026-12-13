@@ -10,7 +10,7 @@ function aboveBridge(x,z,margin=0){
 function tree(x,z,height=7.8,tone=pick(foliage),far=false,forced=''){
  const choose=plantRandom(Math.round(10933*x+2663*z));
  const y=hillAt(x,z)+.012,zone=regionAt(x,z);
- const island=x>340&&x<440&&z>487&&z<592;
+ const island=x>352&&x<456&&z>489&&z<578;
  if(far&&abs(x-1249)<18&&abs(z-362)<15)return;
  if(!far&&!forced&&(island||(x>407&&x<515&&z>320&&z<415)||hypot(x-1031,z-520)<24.4))return;
  const woodland=zone==='E'||(zone==='F'&&z<348);
@@ -84,9 +84,9 @@ function gardens(){
   let u=(b[0]-a[0])/len,v=(b[1]-a[1])/len;
   for(let i=4;i<len;i+=12){
    const X=a[0]+i*u,Z=a[1]+i*v;
-   if(rnd()<.58&&free(X,Z,1.35)&&abs(X-969)>5&&abs(X-620)>5&&!nearTrack(X+v*1.65,Z-u*1.65,3.08)){
+   if(rnd()<.58&&free(X,Z,1.35)&&abs(X-969)>5&&abs(X-moonX(Z))>5&&!(X>624&&X<640&&Z>398&&Z<479)&&!nearTrack(X+v*1.65,Z-u*1.65,3.08)){
     const px=X+v*(w*.5+.43),pz=Z-u*(w*.5+.43);
-    if(landHere(px,pz)&&!nearTrack(px,pz,3.08)&&!onPath(px,pz)&&!obstructed(px,hillAt(px,pz)+1,pz,1.24)&&!(abs(px-392)<39&&abs(pz-538)<38))lamp(px,pz)
+    if(landHere(px,pz)&&!nearTrack(px,pz,3.08)&&!onPath(px,pz)&&!obstructed(px,hillAt(px,pz)+1,pz,1.24)&&!(abs(px-courtX)<48&&abs(pz-courtZ)<40))lamp(px,pz)
    }
    for(let side of [-1,1]){
     const x=X+side*v*(w*.5+2.44),z=Z-side*u*(w*.5+2.44);
@@ -109,7 +109,7 @@ function gardens(){
   }
  }
  for(let z=209;z<792;z+=7)tree(rnd(29,54),z,rnd(9,19),pick(foliage.slice(0,7)),true);
- for(let [x,z] of [[1084,562],[1038,596],[1001,555],[684,474],[915,544],[708,546],[634,481],[986,602],[977,551],[934,615]]){
+ for(let [x,z] of [[1084,562],[1038,596],[1001,555],[684,474],[915,544],[708,546],[611,476.4],[986,602],[977,551],[934,615]]){
   if(free(x,z,2)&&hillAt(x,z)<ground+.07)bench(x,z)
  }
 }
@@ -124,7 +124,7 @@ function marker(x,z,label,rot=0){
  block(x,z,6.3,.87,0,y+4.31)
 }
 marker(980,615,'华为练秋湖研发中心',PI);
-marker(634,477,'练秋湖  ·  北岸');
+marker(626.5,476.8,'练秋湖  ·  北岸');
 marker(1082,631,'练秋湖  ·  南岸',PI);
 marker(1259,542,'水镇  ·  B 区',PI);
 const birds=[];
@@ -509,14 +509,14 @@ function islandGarden(){
  const rand=plantRandom(4231);
  // The lawn continues down to the water between the two causeway returns.
  // The bank's mesh and the walking height share the very same cross section.
- const bank=districts[contours.indexOf('D')].loops[0].slice(15,37);
+ const bank=courtBank;
  const out=(i,t)=>{
   const [x,z]=bank[i],f=1+t*min(1,.18+min(i,bank.length-1-i)*.41);
-  return [392+(x-392)*f,540+(z-540)*f]
+  return [courtX+(x-courtX)*f,courtZ+(z-courtZ)*f]
  };
  const rows=bank.map((p,i)=>{
   const at=(t,h)=>{const [x,z]=out(i,t);return [x,h,z]};
-  return [at(-.022,2.399),at(.024,2.52),at(.074,1.874),at(.174,-.23)]
+  return [at(-.048,2.397),at(.008,2.61),at(.061,1.998),at(.142,-.23)]
  });
  for(let j=0;j<3;j++)ribbon(rows.map(r=>[r[j],r[j+1]]),0x789548,grass);
  const triangles=[];
@@ -525,7 +525,7 @@ function islandGarden(){
   for(let j=0;j<3;j++){
    triangles.push([a[j],a[j+1],b[j]],[b[j],a[j+1],b[j+1]])
   }
-  if(![3,4,5,8,10,13,16,18,20].includes(i))continue;
+  if(![3,4,5,8,10,13,16,18,20,22,25,26].includes(i))continue;
   const n=Math.ceil(hypot(b[3][0]-a[3][0],b[3][2]-a[3][2])/.53);
   for(let k=0;k<n;k++){
    if(i===4?k/n<.32||k/n>.51:sin(k*.36+i)>.38)continue;
@@ -539,8 +539,8 @@ function islandGarden(){
   }
  }
  // A staked tree lower on the western bank, with smaller plants in clumps.
- const [x,z]=out(4,.074);
- plantModel('spreading',x,1.873,z,7.58,.948,3.91);
+ const [x,z]=out(8,.061);
+ plantModel('spreading',x,1.998,z,7.58,.948,3.91);
  block(x,z,.4,.4,1.4,6);treePlan.push([x,z,2.18]);
  for(let j=0;j<3;j++){
   const a=TAU*j/3,u=x+1.26*cos(a),v=z+1.26*sin(a);
@@ -554,9 +554,9 @@ function islandGarden(){
   }
  }
  function bankLevel(x,z){
-  if(hypot(x-392,z-540)>=34)return bankSurface(triangles,x,z)
+  return bankSurface(triangles,x,z)
  }
- gardenDeck(392,540,126,126,bankLevel)
+ gardenDeck(courtX,courtZ,116,106,bankLevel)
 }
 function bankSurface(triangles,x,z){
  for(const [[a,h,b],[u,H,v],[l,K,m]] of triangles){
@@ -628,8 +628,8 @@ function plantBanks(){
   }
  }
  for(const [u,v,h,kind] of [
-  [-32,-9,8.67,'sapling'],[-39,-1.7,6.55,'spreading'],[-30,10.1,5.5,'sapling'],
-  [-18,-24,6.77,'avenue'],[-7,-28,7.58,'laurel'],[12,-28,8.4,'avenue'],
+  [-32,-9,8.67,'sapling'],[-33,-1.7,6.55,'spreading'],[-30,10.1,5.5,'sapling'],
+  [-23,-23.1,5.9,'sapling'],[-30,-17.2,5.45,'sapling'],[22,-25,6.2,'avenue'],
   [24,-18,9.1,'sapling'],[31,-2,7.72,'spreading'],[31,9,6.91,'avenue'],
   [25,22,6.51,'laurel'],[-11,33,5.82,'avenue'],[4,31,6.05,'sapling'],
   [-20,-4.5,6.7,'sapling'],[20.5,3.68,5.5,'sapling']
@@ -646,6 +646,17 @@ function plantBanks(){
  }
 }
 plantBanks();
+// Tree pits in the paved apron. Use the existing instanced saplings and
+// leave a clear walking strip on both long sides of the pool.
+for(const x of [269,275.5,282])for(const z of [386.26,401.74]){
+ const y=hillAt(x,z),rand=plantRandom(Math.round(x*359+z*101));
+ if(obstructed(x,y+1.5,z,.66))continue;
+ box(x,y+.071,z,1.88,.116,1.61,0xbcb39d,paving);
+ box(x,y+.124,z,1.67,.07,1.44,0x584835);
+ hedge(x,y+.265,z,1.51,.23,1.31,0x587536);
+ plantModel('sapling',x,y+.077,z,rand(6.1,7.4),.8,rand(0,TAU),1);
+ treePlan.push([x,z,1.29]);block(x,z,1.63,1.34,y,y+5)
+}
 islandGarden();
 
 // The eastern return of the red-bean hall meets a narrow planted bank.

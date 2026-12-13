@@ -43,7 +43,7 @@ const ramp=(a,b,t)=>grade((t-a)/(b-a));
 const fade=(x,a,b,c,d)=>ramp(a,b,x)*ramp(d,c,x);
 const gridHeights=new Float32Array(terrainGrid.w*terrainGrid.h);
 const siteLevel={},gradedSurfaces=new Map();
-const contours=['F','E','G','D','H','C','A','B'];
+const contours=['F','E','G','D','H','C','A','B',...townBanks.map(()=>'B')];
 for(const loops of islands)districts.push({loops,bounds:bounds(loops[0])});
 function regionAt(x,z){
  for(let j=0;j<districts.length;j++){
@@ -68,9 +68,9 @@ function distanceGrid(lines,radius){
  return m
 }
 const crossLinks=[[[1000,520],[1018,520]],[[520,422],[542,404]],[[575,458],[575,471]],[[596,473],[596,480.3]],[[277,546],[277,593]],[[148,508],[124,532]],[[1101,678],[1127,678]],[[388,618],[417,618]],
- [[969,412],[969,464]],[[845,476],[882,512]],[[1128,673],[1130,624]],[[1311,400],[1340,429]],
+ [[969,412],[969,464]],[[845,476],[882,512]],[[1146,637],[1146,657]],[[1225,532],[1244,532]],[[1311,400],[1340,429]],
  [[440,291.65],[481,291.65]],[[420.9,331.2],[480.3,360.71]],[[768,679],[808,679]],[[886,286],[930,286]],
- [[835,446],[923,446]],[[927,358],[961,358]],[[969,553],[969,608]],[[620,476],[620,534]]];
+ [[835,446],[923,446]],[[927,358],[961,358]],[[969,553],[969,608]],[[moonX(480),480],[moonX(533),533]]];
 // Flights run from low to high. A short flat landing between flights keeps
 // the stair profile, its ground cut, the balustrades and the walk height aligned.
 const flights=[
@@ -78,6 +78,7 @@ const flights=[
  [1246,362,-1,0,50,5.2,ground+.23,summitY,6,18],
  [216,564,0,1,42,4.3,ground+.36,forestY-.8,5,12],
  [1187,426.6,-1,0,20,3.48,4.83,hillY,4,14],
+ [635.32,476,0,-1,22,4.04,ground,bayY,3,13],
  ...[1106,1119.5,1133].map(x=>[x,418,0,-1,14,x===1119.5?5.2:3.4,hillY,summitY,3,13])
 ].map(([x,z,dx,dz,len,w,lo,hi,runs,n])=>{
  const part=len/runs,landing=part*.137,tread=(part-landing)/n;
@@ -117,6 +118,51 @@ function districtGrid(){
   }
  }
  return ids
+}
+// F has two flights separated by a level lawn. The grid follows the
+// stringers, while the stair mesh and the foot contact use the same treads.
+const plazaFlights=[
+ {x:208,end:228,z:392.8,width:11.8,high:5.74,low:1.83,n:23},
+ {x:256,end:262,z:394,width:14.7,high:1.83,low:0,n:11}
+];
+function plazaRise(x){
+ let h=4.44+1.30*ramp(170,201,x);
+ for(const f of plazaFlights)if(x>=f.x)h=mix(f.high,f.low,clamp((x-f.x)/(f.end-f.x),0,1));
+ return h
+}
+
+// Limit grade near ordinary paths only. The two shoulders of a railway cut
+// can be steeper than a path. Paved landings and the F stairs have their own
+// profiles. Two directional sweeps propagate the low rail and shore levels.
+function softenNorthWalks(ids){
+ const {w,h,step,x:X,z:Z}=terrainGrid, H=gridHeights;
+ const north=avenues.filter(p=>p.some(([x,z])=>x<918&&z<536));
+ for(const [a,b] of squarePaths)north.push([a,b]);
+ const ways=distanceGrid(north,12);
+ const limit=new Float32Array(w*h),cells=[];
+ for(let v=1;v<h-1;v++)for(let u=1;u<w-1;u++){
+  const i=v*w+u,k=contours[ids[i]-1];
+  if(k!=='F'&&k!=='G')continue;
+  const x=X+step*u,z=Z+step*v;
+  // The station walls carry the cut behind the platforms.
+  if(k==='F'&&x<=170&&z>=380&&z<=402)continue;
+  limit[i]=step*mix(.118,.32,ramp(3.1,11,ways[i]));
+  cells.push(i)
+ }
+ for(let pass=0;pass<4;pass++){
+  const f=pass%2===0?1:-1;
+  for(let j=f===1?0:cells.length-1;j>=0&&j<cells.length;j+=f){
+   const i=cells[j],m=limit[i],p=i-w*f;
+   H[i]=min(H[i],H[i-f]+m,H[p]+m,H[p-1]+m*1.4142,H[p+1]+m*1.4142)
+  }
+ }
+ // Round the transition from the crest to a level forecourt. Do not
+ // diffuse raised ground under the track or onto the low quay.
+ for(let pass=0;pass<3;pass++){
+  const prev=H.slice();
+  for(const i of cells)if(prev[i]>.02)
+   H[i]=min(prev[i],.4*prev[i]+.15*(prev[i-1]+prev[i+1]+prev[i-w]+prev[i+w]))
+ }
 }
 function buildHeightField(){
  const ids=districtGrid();
@@ -181,9 +227,10 @@ function buildHeightField(){
   }
   const throat=k==='A'&&z>=400&&z<=432&&x>=1074&&x<=1168;
   if(!throat){
-   const rampRun=k==='E'?41:k==='A'?36:k==='B'?32:24;
+   const north=k==='F'||k==='G';
+   const rampRun=north||k==='E'?41:k==='A'?36:k==='B'?32:24;
    const raw=rise;
-   rise*=min(ramp(3.15,k==='A'?22:18,b),ramp(7.45,rampRun,r),
+   rise*=min(ramp(3.15,north?30:k==='A'?22:18,b),ramp(north?4.75:7.45,rampRun,r),
              ramp(6.6,26,under[i]),k==='A'?ramp(3.8,12,toes[i]):ramp(5.4,24,toes[i]));
    if(k==='A'&&z>=400&&z<=432){
     const wing=fade(x,1040,1074,1168,1202);
@@ -212,10 +259,7 @@ function buildHeightField(){
    // The stairwell is below the plaza. Keep it clear up to the rear wall.
    const hall=fade(z,364,379,403,418);
    if(x<155)rise*=1-hall;
-   if(x>=154&&x<216)rise=mix(rise,4.44+2.06*ramp(170,195,x),fade(z,367,381,402,418)*ramp(214,192,x));
-   // A gently falling stepped lawn opens out to the inlet.
-   const garden=fade(x,232,250,280,301)*fade(z,378,387,403,411);
-   rise=mix(rise,6.5*ramp(295,252,x),garden)
+   if(x>=154&&x<310)rise=mix(rise,plazaRise(x),fade(z,363,382,404,431)*ramp(308,281,x));
   }
   // The A3 gallery occupies a shallow bench along the hillside. Blend the
   // uphill and downhill verges into it without lifting the grass track.
@@ -224,6 +268,24 @@ function buildHeightField(){
    rise=mix(rise,2.43,weight)
   }
   gridHeights[i]=rise<.006?0:rise
+ }
+ softenNorthWalks(ids);
+ // Fix the podiums to the landing levels after limiting the approaches.
+ for(let z=330;z<=478;z+=step)for(let x=154;x<=696;x+=step){
+  const i=(z-Z)/step*w+(x-X)/step;
+  const k=contours[ids[i]-1];
+  if(k==='F'&&x<310){
+   const court=fade(z,355,382,404,441)*ramp(304,282,x)*ramp(149,156,x);
+   gridHeights[i]=mix(gridHeights[i],plazaRise(x),court)
+  }
+  if(k==='G'){
+   const apron=fade(x,629,655,668,705)*fade(z,330,355,364,382);
+   const bridge=fade(x,608,625,638,656);
+   gridHeights[i]=mix(gridHeights[i],6.26,apron);
+   const approach=clamp((z-393)/58,0,1);
+   const rise=6.5*min(approach,clamp((476-z)/22,0,1));
+   gridHeights[i]=mix(gridHeights[i],rise,bridge*ramp(390,402,z))
+  }
  }
 }
 buildHeightField();

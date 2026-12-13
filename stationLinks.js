@@ -171,18 +171,21 @@ function centralCourt(st){
 function bridgeConcourse(st){
  const {exit:u,part,beam,upper:y,panel,at,front}=st;
  const l=-13.91,r=st.x-615.54,b=-4.13,f=front+.016;
- const near=st.x-623.59,far=st.x-616.41;
- landingDeck(st,l,r,b,f,y,.62);
- for(const [a,c] of [[l,near],[far,r]])edgeGuard(st,a,b+.14,c,b+.14,y);
- edgeGuard(st,l,b,l,f,y);edgeGuard(st,r,b,r,f,y);
- edgeGuard(st,st.right+.12,f,r,f,y);
+ const turn=st.local(moonX(moonAxis.south),moonAxis.south).u;
+ const half=3.55*hypot(1,moonAxis.run)+.07,near=turn-half,far=turn+half,end=far+1.12;
+ landingDeck(st,l,end,b,f,y,.62);
+ for(const [a,c] of [[l,near],[far,end]])edgeGuard(st,a,b+.14,c,b+.14,y);
+ edgeGuard(st,l,b,l,f,y);edgeGuard(st,end,b,end,f,y);
+ edgeGuard(st,st.right+.12,f,end,f,y);
  const cap=(a,c,z)=>part((a+c)*.5,y-.218,z,c-a,.45,.29,ivory,paving);
- cap(l,near,b);cap(far,r,b);
- for(let i=0;i<9;i++){
-  const x=mix(l+.46,r-.48,i/8);
+ cap(l,near,b);cap(far,end,b);
+ for(let i=0;i<13;i++){
+  const x=mix(l+.46,end-.48,i/12);
   for(const v of [-3.34,3.34]){
    if(v>0&&x<st.right+.5)continue;
    if(v>0&&x>11&&x<16)continue;
+   const [X,,Z]=at(x,0,v);
+   if(nearTrack(X,Z,2.35))continue;
    part(x,(platformY+y-.62)/2,v,.602,y-platformY-.62,.78,0xf1e5cd,paving,true);
    part(x,y-.71,v,1.01,.34,.97,limestone);
    part(x,4.96,v-.4,.17,.61,.073,cream,lightMat);
@@ -194,10 +197,9 @@ function bridgeConcourse(st){
  for(let k of [-1,1])part(u+k*1.6,y+1.44,front-.34,.083,2.88,.091,bronze,metal);
  panel('←  桥面   ·   G 区',u,y+2.57,front+.09,3.18,.58,'#122941',undefined,true);
  panel('D 区   ↓   站台',u,y+2.57,front-.42,3.17,.58,'#122941');
- for(let t=u+.62;t<near+3;t+=1.24){
+ for(let t=u+.62;t<turn;t+=1.24){
   for(let k of [-1,1])beam(t,y+.025,k*.21,t+.24,y+.025,0,.062,.021,0xb99146,metal)
  }
- const turn=st.x-620;
  for(let a=-.83;a>b;a-=1.07)for(let k of [-1,1])beam(turn+k*.19,y+.026,a,turn,y+.026,a-.27,.072,.021,0xb99146,metal);
  // The stairs and the paved pedestrian crossing sit beyond the platform end.
  const A=r+.74;

@@ -81,14 +81,14 @@ $('hide').onclick=$('restore').onclick=()=>{
 };
 // A single orthographic map is drawn from the same polygons and track as the world.
 const places=[
- ['月亮桥',620,510,[620,10.64,531,620,12,473],'walk'],
+ ['月亮桥',moonX(505),505,[moonX(530),10.66,530,moonX(468),11.52,468],'walk'],
  ['彩虹桥',810,536,[804.96,12.42,557,840,16,501],'walk'],
  ['环湖列车',415,598,null,'ride'],
  ['贝壳厅',1031,520,[1074,6.6,571,1031,8.66,520],'fly'],
  ['练秋湖',1132,570,[1158,37,606,952,7,556],'fly'],
  ['临湖长廊',1140,435,[1119.5,hillY+1.81,444.15,1028,6,519],'walk'],
  ['A 山顶聚落',1109,314,[1218,120,507,1108,15,362],'fly'],
- ['B 水镇',1304,565,[1041,75,478,1210,4,578],'fly'],
+ ['B 水镇',1304,565,[1070,125,495,1184,3.1,578],'fly'],
  ['C 经典轴线',962,692,[1152,101,575,921,8,641],'fly'],
  ['D 大学院落',616,676,[756,151,455,598,4,616],'fly'],
  ['E 森林小镇',242,658,[419,113,544,244,9,661],'fly'],
@@ -105,7 +105,7 @@ const places=[
  ['阶梯花园',1171,374,[1119.5,23.08,405,1119.5,11,448],'walk'],
  ['溪瀑步道',212,552,[216,4.12,557,216,14.7,600],'walk'],
  ['水镇坡道',1304,465,[1281,10.62,543,1229,5.6,543.8],'walk'],
- ['湖心白宫',391,537,[312,6.5,602,391,14.39,539],'fly'],
+ ['湖心白宫',courtX,courtZ,[332,7.6,468,403,13.2,525],'fly'],
  ['F·G 水道',456,332,[449,106,478,449,2,364],'fly']
 ];
 const gardenStops=[
@@ -121,7 +121,10 @@ const gardenStops=[
  ['terrace','水上露台',855.37,547.72,[850.797,4.285,549.559,841.871,7.2,541.995]],
  ['gate','坡下双亭',1249.33,362,[1258,4.12,362,1247,5.6,362]],
  ['gallery','玻璃花廊',1201,426.6,[1216,6.498,426.6,1195,7.1,426.6]],
- ['fg','轨道桥旁',433.3,337.4,[428,4.12,334.5,462,4.79,352.7]]
+ ['fg','轨道桥旁',433.3,337.4,[428,4.12,334.5,462,4.79,352.7]],
+ ['square','广场中轴',289,394,[289.45,hillAt(289.45,394)+1.72,394,211,8.6,393.6]],
+ ['g-slope','街区草坡',567,377,[570.6,hillAt(570.6,388.5)+1.72,388.5,562,7.35,362.6]],
+ ['steps','月亮桥北阶',635.32,464,[635.32,4.12,480.7,635.32,10.5,453.9]]
 ];
 const firstGarden=places.length;
 for(const [,name,x,z,view] of gardenStops)places.push([name,x,z,view,'walk']);
@@ -173,7 +176,7 @@ function plan(){
  }
  path2([[223,563],[224,576],[222,589],[224,599],[223,611.5]],'#5a9fac',4);
  path2([[217.6,607.9],[229.2,607.9]],'#fdf9f1',2.9);
- path2([[1218,565.5],[1240,565.5]],'#fdf9f1',3.9);
+ path2([[1218,565.5],[1238.75,565.5]],'#fdf9f1',3.9);
  for(const {a,b,w} of bridges)path2([a,b],'#e8cb9a',w);
  for(const {poly,col} of footprints){
   path2(poly.map(([x,z])=>[x+2,z+3]),'#48624478');
@@ -288,7 +291,7 @@ function updatePlace(){
  const {x,z,y}=cam.position;
  const district={A:'山顶聚落',B:'江南水镇',C:'经典轴线',D:'大学院落',E:'森林小镇',F:'广场小镇',G:'城市街区',H:'湖岸街区'}[regionAt(x,z)]||'练秋湖畔';
  const slopeView=mode==='walk'&&lastPOI>=20&&((lastPOI===20&&abs(z-338)<4&&x>=953&&x<=1014)||(lastPOI===21&&abs(x-1119.5)<4&&z>=403&&z<=443)||(lastPOI===22&&abs(x-218)<8&&z>=555&&z<613)||(lastPOI===23&&abs(z-543)<5&&x>=1244&&x<=1285));
- const name=stationStatus()||(slopeView?places[lastPOI][0]:mode!=='ride'&&lastPOI>=0&&lastPOI!==14&&places[lastPOI][3]&&cam.position.distanceTo(V(...(cam.aspect<.91&&uprightViews[lastPOI]||places[lastPOI][3]).slice(0,3)))<2?places[lastPOI][0]:mode==='ride'?'0'+(rideIndex+1)+' · '+(riding().hold>0?'已到 ':'前往 ')+stops[riding().idx].name:y>360?'园区全景':abs(x-crossings[2].atZ(z).x)<5&&z>=553&&z<=648&&y>crossings[2].atZ(z).y?'拱桥':abs(x-crossings[0].atZ(z).x)<5&&z>=453&&z<=532.8&&y>8?'月亮桥':abs(x-crossings[1].atZ(z).x)<6&&z>456&&z<593&&y>=10?'彩虹桥':abs(x-517)<32&&abs(z-423)<16?'红豆厅':abs(x-1031)<26&&abs(z-520)<24?'贝壳厅':abs(x-1123)<45&&abs(z-441)<13?'临湖长廊':onLake(x,z)?'练秋湖':district);
+ const name=stationStatus()||(slopeView?places[lastPOI][0]:mode!=='ride'&&lastPOI>=0&&lastPOI!==14&&places[lastPOI][3]&&cam.position.distanceTo(V(...(cam.aspect<.91&&uprightViews[lastPOI]||places[lastPOI][3]).slice(0,3)))<2?places[lastPOI][0]:mode==='ride'?'0'+(rideIndex+1)+' · '+(riding().hold>0?'已到 ':'前往 ')+stops[riding().idx].name:y>360?'园区全景':abs(x-crossings[2].atZ(z).x)<5&&z>=553&&z<=648&&y>crossings[2].atZ(z).y?'拱桥':abs(x-moonX(z))<5&&z>=moonAxis.north&&z<=moonAxis.south&&y>8?'月亮桥':abs(x-crossings[1].atZ(z).x)<6&&z>456&&z<593&&y>=10?'彩虹桥':abs(x-517)<32&&abs(z-423)<16?'红豆厅':abs(x-1031)<26&&abs(z-520)<24?'贝壳厅':abs(x-1123)<45&&abs(z-441)<13?'临湖长廊':onLake(x,z)?'练秋湖':district);
  if($('where').textContent!==name)$('where').textContent=name;
  const gauge=$('gradeInfo');
  gauge.hidden=mode!=='walk';

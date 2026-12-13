@@ -26,7 +26,13 @@ function bridge(name,pts,width,height,edge,raised=false){
   return {x:center(z),y:height(z),cos:cos(a),sin:sin(a)}
  }
  const at=(z,u=0,v=0)=>{
-  const a=atZ(z);return [a.x+a.cos*u,a.y+v,z-a.sin*u]
+  const a=atZ(z);
+  if(name==='月亮桥'){
+   // Finish flush with the straight edge of the station concourse.
+   const t=ramp(0,4,min(z-first,last-z)),s=moonAxis.run/Math.hypot(1,moonAxis.run);
+   return [a.x+u*(1-s*s*t)*Math.hypot(1,moonAxis.run),a.y+v,z-t*s*u]
+  }
+  return [a.x+a.cos*u,a.y+v,z-a.sin*u]
  };
  const absolute=(z,u,y)=>at(z,u,y-height(z));
  const [l,,r]=bounds(pts);
@@ -72,38 +78,38 @@ for(const [a,b] of [[257,487],[557,757]]){
  bar([x-16,1,z],[a===557?800:x+16,1,z],.52,2.8,0xae997b,paving)
 }
 function moonCrossing(){
- const x=620,c=506,r=22.8;
+ const c=505.8,r=22.85,project=1/hypot(1,moonAxis.run);
  // Continue over the D track at concourse level. The north end meets the G bank.
  const approach=Array.from({length:81},(_,i)=>{
-  const z=mix(453,532.8,i/80);
-  return [x+9*smooth01((486-z)/32),z]
+  const z=mix(moonAxis.north,moonAxis.south,i/80);
+  return [moonX(z),z]
  });
  const {at,absolute,center}=bridge('月亮桥',approach,7.1,z=>8.92+.32*smooth01((27-abs(z-c))/17),0xf4f3e8,true);
  for(const z of [464,473])for(const s of [-1,1]){
-  const X=center(z)+s*2.59,h=8.24-hillAt(X,z);
-  if(h>.1)cyl(X,8.24-h/2,z,.42,h,ivory)
+  const [X,,Z]=at(z,s*2.59),h=8.24-hillAt(X,Z);
+  if(h>.1)cyl(X,8.24-h/2,Z,.42,h,ivory)
  }
- gradePath([629,454],[629,433],5.8,0xe4d6bf,paving,.06);
+ gradePath([629.4,454],[629,433],7.46,0xe4d6bf,paving,.06);
  gradePath([629,433],[643,433],5.8,0xe4d6bf,paving,.06);
- gradePath([629,433],[629,410],4.7,0xe4d6bf,paving,.055);
+ gradePath([629,433],[631.8,427],5.44,0xe4d6bf,paving,.055);
  // The bow and its reflection read as one circle, with the crossing cables on one side.
- const hoop=(t,rad=0,u=0)=>absolute(c-(r+rad)*cos(t),-3.84+u+.58*sin(t),.14+(r+rad)*sin(t)*.92);
+ const hoop=(t,rad=0,u=0)=>absolute(c-project*(r+rad)*cos(t),-3.84+u+.58*sin(t),.14+(r+rad)*sin(t)*.92);
  const curve=(a,b,d,e,col,mat)=>ribbon(Array.from({length:109},(_,i)=>[hoop(i*PI/108,a,b),hoop(i*PI/108,d,e)]),col,mat);
  for(let s of [-1,1]){
   curve(-.79,s*.59,.79,s*.59,berry,metal);
   curve(s*.79,-.59,s*.79,.59,0x57496f,metal);
   curve(.59,s*.6,.68,s*.6,0xefabd0,trimLight);
-  const z=c+s*r;
-  box(x-3.84,.17,z,1.58,.71,2.16,0x5e526a);
+  const [x,,z]=hoop(s===1?PI:0);
+  box(x,.17,z,1.58,.71,2.16,0x5e526a,solid,Math.atan(moonAxis.run));
   for(let i=0;i<3;i++){
    const z1=c+s*(2.4+5.5*i),z2=c+s*(11-9.8*i);
    const p=hoop(Math.acos((c-z1)/r),-.71,.24);
-   const q=at(z2,-3.27,.02);
+   const q=at(c+(z2-c)*project,-3.27,.02);
    rod(p,q,.081,.081,0xd5d8df,metal,cylinder);
    rod(p,V(...p).lerp(V(...q),.079).toArray(),.095,.095,0x7a7e8a,metal,cylinder)
   }
   for(let k of [-1,1]){
-   const pad=at(c+s*19,k*2.62,-.74);
+   const pad=at(c+s*19*project,k*2.62,-.74);
    cyl(pad[0],pad[1]/2,pad[2],.41,pad[1]+.25,whiteBridge)
   }
  }

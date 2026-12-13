@@ -47,10 +47,11 @@ function gardenBridge(left,right,z,w,rise,canal){
  skinGrid(n,1,(t,s)=>pt(t,w*(s-.5),canal?-.51-1.54*(2*t-1)**4:-.27),0xaaa69a,solid);
  if(canal){
   for(const x of [left+.6,right-.6])box(x,.63,z,1.74,3.68,w+.25,0x9d9585,masonry);
-  promenade([[1213.8,z],[left+.2,z]],w,0xd2c5af,.101)
+  promenade([[1213.8,z],[left+.2,z]],w,0xd2c5af,.101);
+  promenade([[right-.16,z],[1241,z]],w,0xd2c5af,.101)
  }
 }
-gardenBridge(1218.2,1240,565.5,3.91,1.52,true);
+gardenBridge(1218.2,1238.75,565.5,3.91,1.52,true);
 
 // Tile ribs and hip ridges follow the upturned eaves. The decks extend
 // over the existing landing stages, with an open bay facing the water.
@@ -133,9 +134,9 @@ function boathouse(x,z,long){
 }
 boathouse(1180.55,534.6,true);
 boathouse(1156.6,577.67,false);
-const alley=[[1162,587],[1164,585.9],[1166,587.1],[1169.5,590.25],[1173,591.45]];
+const alley=[[1159.9,577.7],[1161.4,578.2],[1161.5,582.7],[1162.4,586.5],[1164,585.9],[1166,587.1],[1169.5,590.25],[1173,591.45]];
 boardwalk(alley,2.28,2.532,0x9e7651);
-link([1185,539],[1198,538.5],2.6,2.53,0x9e7651,planks);
+boardwalk([[1184.2,534.6],[1186.5,534.8],[1188.9,539],[1198,538.5]],2.6,2.53,0x9e7651);
 
 
 // E garden rooms. A gently triangular plan is swept around the seats,
