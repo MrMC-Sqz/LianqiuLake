@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no,viewport-fit=cover">
+<title>华为练秋湖研发中心 · 3D 漫游</title>
+<meta name="description" content="在自建三维模型中漫步练秋湖，乘小火车探访八座车站，从站台搭扶梯走上湖桥与山坡。非官方作品。">
+<link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-label="三维园区，拖动观察，W A S D 移动" tabindex="0"></canvas>
+<div id="loading"><div class="loader"></div>正在搭建练秋湖…</div>
+<div id="hud">
+ <header>
+  <div class="brand">
+   <svg viewBox="0 0 56 46" aria-hidden="true"><path d="M2 29Q28-11 54 29M2 29Q28 0 54 29M5 29h46M11 19v10m8-16v16m9-19v19m9-16v16m8-10v10M3 35q6-3 12 0t12 0t12 0t12 0M12 41q4-2 10 0t12 0t10 0"/></svg>
+   <div>华为练秋湖研发中心<small>LIANQIU LAKE · SHANGHAI</small></div>
+  </div>
+  <canvas id="compass" width="640" height="102"></canvas>
+  <div class="tools">
+   <button id="time" class="glass" title="切换时段 T"></button>
+   <button id="audio" class="glass" title="开启环境音"></button>
+   <button id="help" class="glass" title="操作说明"></button>
+   <button id="fullscreen" class="glass" title="全屏 F"></button>
+  </div>
+ </header>
+ <div id="reticle"></div>
+ <div id="place">
+  <button id="radar" title="展开园区地图 M"><canvas id="mini" width="350" height="350"></canvas><span>N</span></button>
+  <div><h1 id="where">练秋湖畔</h1><div id="gradeInfo" hidden></div><button id="mapButton" title="查看地图与传送点"></button></div>
+ </div>
+ <div id="playbar">
+  <div id="stationActions" hidden><button class="glass" id="escalatorAction" hidden></button><button class="glass" id="boardAction" hidden></button></div>
+  <div id="trainTools"><button class="glass" id="rideCam" hidden></button><button class="glass" id="otherTrain" title="换乘另一列车 X" hidden></button></div>
+  <nav class="glass" aria-label="游览方式">
+   <button id="walk" title="第一人称步行 1"></button>
+   <button id="fly" title="自由飞行 2"></button>
+   <button id="ride" title="搭乘环湖列车 3"></button>
+  </nav>
+ </div>
+ <div id="keys"></div>
+ <div id="stick"><div></div></div>
+ <div id="altitude"><button class="glass" id="rise" title="上升">＋</button><button class="glass" id="sink" title="下降">−</button></div>
+</div>
+<div id="toast" role="status"></div>
+<button id="restore" class="glass" title="显示界面 H"></button>
+<dialog id="guide">
+ <div class="dialogTitle"><div><h2>园区地图</h2><small>点地标或空白处定位，也可点下方站名进入站房</small></div><button class="close" aria-label="关闭"></button></div>
+ <div id="atlas"><div id="layoutMap"><canvas id="map" width="2000" height="760"></canvas></div></div>
+ <div id="stationList" aria-label="直达车站"></div>
+ <div class="legend"><span><i></i>当前位置</span><span><i></i>环湖列车</span><span class="reliefKey">低地<em></em>高地</span><button id="overview" title="切换全园俯瞰 V">全园俯瞰</button></div>
+</dialog>
+<dialog id="manual">
+ <div class="dialogTitle"><h2>漫游指南</h2><button class="close" aria-label="关闭"></button></div>
+ <p>从空中看练秋湖，首次切换到步行会来到月亮桥南侧，其他位置优先就近落地。打开地图可直达月亮桥、水镇等地。选「西坡登高」或「溪瀑步道」，沿石阶上行。步行高度以模型中的湖岸为基准。</p>
+ <div class="hints">
+  <p><b>转动视角</b>拖动鼠标，或单击锁定视角后移动鼠标。按 Esc 释放鼠标。滚轮调节视野。</p>
+  <p><b>自由移动</b>W / S 前后，A / D 横移，Shift 加速。飞行时 E 上升、Q 下降。</p>
+  <p><b>切换方式</b>1 步行，2 飞行，3 乘车。按 C 切换前排和跟车视角，按 X 换乘另一列车。地图上可选 01 或 02 号车。</p>
+  <p><b>车站换层</b>地图下方点站名进入站房。走到绿色箭头处或在入口按 E 搭乘扶梯。途中可拖动看景，按住 W 可加快步速。彩虹桥站上楼后，出门左转可步行过桥。列车停靠时按 G 上下车，行驶时按 G 预约下一站下车。</p>
+  <p><b>快捷操作</b>M 地图，V 全园俯瞰或返回原处，T 切换时段，H 隐藏界面，F 全屏，R 回到初始视角。</p>
+ </div>
+ <p class="phoneInfo">拖动左下方摇杆移动，滑动画面转向，飞行时按住 ＋ 或 − 调整高度。点地图下方站名进入站房，靠近扶梯或列车停靠时点屏幕按钮上下楼、上下车。</p>
+ <div class="manualActions"><button id="home">回到起点</button><button id="hide">隐藏界面</button></div>
+ <small>非官方三维习作。参考公开导览图与航拍资料编程建模，楼高、立面及部分通道经过简化，仅供虚拟游览。站房内部、楼层和扶梯布置为推测建模，环境音为合成音效。</small>
+</dialog>
+<script src="vendor/three.min.js"></script>
+<script src="engine.js"></script>
+<script src="atmosphere.js"></script>
+<script src="layout.js"></script>
+<script src="grounds.js"></script>
+<script src="terrain.js"></script>
+<script src="bridges.js"></script>
+<script src="lakeside.js"></script>
+<script src="architecture.js"></script>
+<script src="town.js"></script>
+<script src="tram.js"></script>
+<script src="escalators.js"></script>
+<script src="stationFronts.js"></script>
+<script src="stationLinks.js"></script>
+<script src="stations.js"></script>
+<script src="gardens.js"></script>
+<script src="interface.js"></script>
+<script src="transit.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

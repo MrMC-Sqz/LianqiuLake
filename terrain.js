@@ -1,0 +1,356 @@
+'use strict';
+// Sample a continuous closed spline, keeping the train under the A gallery.
+const routePoints=railLoop.slice(0,-1).map(([x,z])=>{
+ if(z<485&&x>1110&&x<1200)z=mix(439.6,z,clamp((x-1163)/37,0,1));
+ return V(x,0,z)
+});
+const loopCurve=new T.CatmullRomCurve3(routePoints,true);
+loopCurve.arcLengthDivisions=6000;
+const lengthRail=loopCurve.getLength();
+const wrapRail=d=>(d%lengthRail+lengthRail)%lengthRail;
+function railPoint(distance){
+ const t=((distance%lengthRail)+lengthRail)%lengthRail;
+ const p=loopCurve.getPointAt(t/lengthRail);
+ return [p.x,p.z]
+}
+const trackLine=Array.from({length:1001},(_,i)=>railPoint(i*lengthRail/1000));
+function nearTrack(x,z,r){
+ for(let i=1;i<trackLine.length;i++){
+  if(abs(trackLine[i][0]-x)>r+3||abs(trackLine[i][1]-z)>r+3)continue;
+  if(distToSegment(x,z,trackLine[i-1],trackLine[i])<r)return true
+ }
+ return false
+}
+
+// The published planning levels use a different datum from our lake plane.
+// Keep the 4.5 m bank at local 2.4. A typical bay court sits 6.5 above that,
+// the forest hill rises by 12, and the high court rises another 7.5 above it.
+// Shore and rail constraints are resolved before any ground mesh or path is made.
+const bayY=ground+6.5,forestY=ground+12,summitY=ground+19.5;
+const terrainGrid={x:88,z:246,step:2,w:751,h:261};
+const grade=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+const ramp=(a,b,t)=>grade((t-a)/(b-a));
+const fade=(x,a,b,c,d)=>ramp(a,b,x)*ramp(d,c,x);
+const gridHeights=new Float32Array(terrainGrid.w*terrainGrid.h);
+const siteLevel={},gradedSurfaces=new Map();
+const contours=['F','E','G','islet','D','H','C','A','B'];
+for(const loops of islands)districts.push({loops,bounds:bounds(loops[0])});
+function regionAt(x,z){
+ for(let j=0;j<districts.length;j++){
+  const {bounds:[l,t,r,b],loops}=districts[j];
+  if(x>=l&&x<=r&&z>=t&&z<=b&&contains(loops[0],x,z)&&!(loops[1]&&contains(loops[1],x,z)))return contours[j]
+ }
+}
+// Distances are rasterised only in the neighbourhood of each segment.
+function distanceGrid(lines,radius){
+ const {w,h,x:X,z:Z,step}=terrainGrid,m=new Float32Array(w*h).fill(radius*radius);
+ for(const line of lines)for(let j=1;j<line.length;j++){
+  const [a,b]=line[j-1],[c,d]=line[j],dx=c-a,dz=d-b,q=1/(dx*dx+dz*dz||1);
+  const l=max(0,floor((min(a,c)-radius-X)/step)),r=min(w-1,Math.ceil((max(a,c)+radius-X)/step));
+  const t=max(0,floor((min(b,d)-radius-Z)/step)),e=min(h-1,Math.ceil((max(b,d)+radius-Z)/step));
+  for(let v=t;v<=e;v++)for(let u=l;u<=r;u++){
+   const x=X+u*step-a,z=Z+v*step-b,k=clamp((dx*x+dz*z)*q,0,1),i=v*w+u;
+   const dd=(x-dx*k)**2+(z-dz*k)**2;
+   if(dd<m[i])m[i]=dd
+  }
+ }
+ for(let i=0;i<m.length;i++)m[i]=sqrt(m[i]);
+ return m
+}
+const crossLinks=[[[1000,520],[1018,520]],[[520,422],[542,404]],[[575,458],[575,471]],[[596,473],[596,480.3]],[[277,546],[277,593]],[[148,508],[124,532]],[[1101,678],[1127,678]],[[388,618],[417,618]],
+ [[969,412],[969,464]],[[845,476],[882,512]],[[1128,673],[1130,624]],[[1311,400],[1340,429]],
+ [[380,391],[446,409]],[[473,411],[513,369]],[[768,679],[808,679]],[[886,286],[930,286]],
+ [[835,446],[923,446]],[[927,358],[961,358]],[[969,553],[969,608]],[[620,476],[620,534]]];
+// Flights run from low to high. A short flat landing between flights keeps
+// the stair profile, its ground cut, the balustrades and the walk height aligned.
+const flights=[
+ [958,338,1,0,48,5.8,ground,summitY,6,18],
+ [1246,362,-1,0,50,5.2,ground+.23,summitY,6,18],
+ [216,564,0,1,42,4.3,ground+.36,forestY-.8,5,12],
+ ...[1106,1119.5,1133].map(x=>[x,418,0,-1,14,x===1119.5?5.2:3.4,hillY,summitY,3,13])
+].map(([x,z,dx,dz,len,w,lo,hi,runs,n])=>{
+ const part=len/runs,landing=part*.137,tread=(part-landing)/n;
+ const profile=(k,steps=false)=>{
+  k=clamp(k,0,len);
+  const j=min(runs-1,floor(k/part)),f=clamp((k-part*j)/tread,0,n);
+  return mix(lo,hi,(j+(steps?Math.ceil(f):f)/n)/runs)
+ };
+ const point=(u,d=0)=>[x+u*dx-d*dz,z+u*dz+d*dx];
+ return {x,z,dx,dz,len,w,lo,hi,part,tread,n,runs,profile,point}
+});
+function stairAt(x,z){
+ for(const f of flights){
+  const u=x-f.x,v=z-f.z,k=u*f.dx+v*f.dz;
+  if(k>=0&&k<=f.len&&abs(u*f.dz-v*f.dx)<f.w*.5)return f.profile(k)+.168
+ }
+}
+function buildHeightField(){
+ const {w,h,step,x:X,z:Z}=terrainGrid;
+ const bank=distanceGrid(islands.flat().map(p=>p.concat([p[0]])),42);
+ const rail=distanceGrid([trackLine],58),under=distanceGrid([spine],33);
+ const toes=distanceGrid(crossLinks,30);
+ const ridge=(x,z,cx,cz,rx,rz)=>grade(1-((x-cx)/rx)**2-((z-cz)/rz)**2);
+ for(let v=0;v<h;v++)for(let u=0;u<w;u++){
+  const x=X+step*u,z=Z+step*v,i=v*w+u,k=regionAt(x,z),r=rail[i],b=bank[i];
+  if(!k||k==='islet')continue;
+  const bay=bayY-ground;
+  let rise=0;
+  // Streets in the five middle districts sit on continuous podiums. They open
+  // towards the water at bridge landings and along the two level crossings.
+  if(k==='F'){
+   rise=bay*fade(x,114,189,375,444)*fade(z,256,295,467,553);
+   rise*=1-fade(x,290,316,405,421)*ramp(333,348,z)
+  }else if(k==='G'){
+   rise=bay*fade(x,467,527,793,867)*fade(z,250,288,452,483);
+   rise*=ramp(512,584,x);
+   rise=max(rise,6.5*ridge(x,z,541,326,91,72))
+  }else if(k==='D'){
+   rise=bay*fade(x,402,476,739,801)*fade(z,501,561,713,765);
+   rise*=ramp(552,603,z+max(0,x-484)*.94)
+  }else if(k==='C'){
+   rise=bay*fade(x,790,857,1041,1109)*fade(z,565,625,708,759)
+  }else if(k==='H'){
+   rise=bay*fade(x,836,892,978,1019)*fade(z,434,490,528,564);
+   rise*=ramp(532,503,z)+ramp(503,532,z)*ramp(865,902,x)
+  }else if(k==='E'){
+   // Two falling shoulders flank the forest station and the low sawtooth hall.
+   rise=(6.5+5.5*ridge(x,z,212,664,144,114)+2.45*ridge(x,z,307,699,72,56))
+       *fade(x,97,156,343,398)*fade(z,532,606,712,760);
+   rise*=1-fade(x,256,272,351,370)*ramp(674,655,z)
+  }else if(k==='B'){
+   // Leave the islands and canal lane at the low datum. A second artificial
+   // hillside covers the long service building at the back of the town.
+   if(x<1232&&z<643)continue;
+   const rear=ridge(x,z,1406,670,106,71);
+   rise=(bay+7.8*rear)*fade(x,1117,1179,1448,1525)*fade(z,454,510,696,743);
+   rise*=ramp(4,44,min(x-1117,897-x+z));
+   if(z>710&&x>1320)rise*=ramp(721,708,z)
+  }else if(k==='A'){
+   // A high centre falls on all sides. The south court descends to the
+   // separate station roof. The vertical cut at the track is retained below.
+   const side=fade(x,950,1007,1194,1252);
+   const north=ramp(261,321,z);
+   // Five metre landings are left at the foot of the stair by the parterre.
+   const level=mix(summitY-ground,hillY-ground,clamp((z-404)/14,0,1));
+   rise=side*north*level*ramp(438,399,z);
+   if(x>=1040&&x<=1202&&z>=400&&z<=432){
+    const mouth=fade(x,1040,1074,1168,1202);
+    rise=mix(rise,level,mouth)
+   }
+   if(z>=434)rise=0
+  }
+  const throat=k==='A'&&z>=400&&z<=432&&x>=1074&&x<=1168;
+  if(!throat){
+   const rampRun=k==='E'?41:k==='A'?36:k==='B'?32:24;
+   const raw=rise;
+   rise*=min(ramp(3.15,k==='A'?22:18,b),ramp(7.45,rampRun,r),
+             ramp(6.6,26,under[i]),k==='A'?ramp(3.8,12,toes[i]):ramp(5.4,24,toes[i]));
+   if(k==='A'&&z>=400&&z<=432){
+    const wing=fade(x,1040,1074,1168,1202);
+    rise=mix(rise,raw,wing)
+   }
+  }
+  // The round forecourt below the clock tower has a level turning surface.
+  // A retaining edge takes most of the fall. Ground still slopes to the rail.
+  if(k==='A'&&x>979&&x<1085&&z>=388&&z<=434){
+   const lip=fade(x,979,1028,1068,1085)*ramp(388,402,z);
+   const bench=mix(summitY-ground,8.25,ramp(422,424,z))*ramp(434,424,z);
+   rise=max(rise,lip*bench)
+  }
+  for(const f of flights){
+   const a=x-f.x,c=z-f.z,s=a*f.dx+c*f.dz,d=abs(a*f.dz-c*f.dx);
+   if(d>f.w*.5+8||s< -3||s>f.len+3)continue;
+   const weight=ramp(f.w*.5+7,f.w*.5+1,d)*fade(s,-3,0,f.len,f.len+3);
+   rise=mix(rise,f.profile(s)-ground,weight)
+  }
+  // Along the E promenade, water spills across a sequence of shallow basins.
+  if(k==='E'&&z>=562&&z<=606&&x>=218&&x<=230){
+   const channel=fade(x,218,221,226,230)*fade(z,562,568,596,605);
+   rise=mix(rise,flights[2].profile(z-564)-ground-.48,channel)
+  }
+  gridHeights[i]=rise<.006?0:rise
+ }
+}
+buildHeightField();
+// Split every grid square along the same diagonal for rendering, surface
+// placement and foot contact. Bilinear interpolation would round the steps.
+function surfaceY(x,z){
+ const {w,h,step,x:X,z:Z}=terrainGrid,fx=(x-X)/step,fz=(z-Z)/step;
+ const u=floor(fx),v=floor(fz);
+ if(u<0||v<0||u>=w-1||v>=h-1)return ground;
+ const i=v*w+u,dx=fx-u,dz=fz-v,H=gridHeights;
+ return ground+H[i]*(1-max(dx,dz))+H[i+w+1]*min(dx,dz)+(dx>dz?H[i+1]*(dx-dz):H[i+w]*(dz-dx))
+}
+function terrainMesh(){
+ const {w,h,step,x:X,z:Z}=terrainGrid,xyz=[],idx=[],refs=new Int32Array(w*h).fill(-1);
+ const at=i=>{
+  if(refs[i]>=0)return refs[i];
+  refs[i]=xyz.length/3;
+  xyz.push(X+(i%w)*step,ground+(gridHeights[i]||-.006),Z+floor(i/w)*step);
+  return refs[i]
+ };
+ for(let v=0;v<h-1;v++)for(let u=0;u<w-1;u++){
+  const i=v*w+u,H=gridHeights;
+  if(H[i]+H[i+w]+H[i+w+1]>0)idx.push(at(i),at(i+w),at(i+w+1));
+  if(H[i]+H[i+w+1]+H[i+1]>0)idx.push(at(i),at(i+w+1),at(i+1))
+ }
+ surface(xyz,idx,0x8d9f53,grass,true)
+}
+terrainMesh();
+
+
+// Cut a paving strip against each underlying terrain triangle. Shared edges
+// and the same interpolation as surfaceY avoid floating paths on steep banks.
+function slicePoly(p,a,b,c){
+ const out=[];
+ let prev=p[p.length-1],d=prev[0]*a+prev[1]*b-c;
+ for(const point of p){
+  const f=point[0]*a+point[1]*b-c;
+  if((f<0)!==(d<0)){
+   const k=d/(d-f);
+   out.push([mix(prev[0],point[0],k),mix(prev[1],point[1],k)])
+  }
+  if(f>=0)out.push(point);
+  prev=point;d=f
+ }
+ return out
+}
+function gradePatch(poly,col,mat,dy=.043,upper=false){
+ const key=col+'|'+mat.uuid;
+ if(!gradedSurfaces.has(key))gradedSurfaces.set(key,{xyz:[],idx:[],col,mat});
+ const {xyz,idx}=gradedSurfaces.get(key),s=terrainGrid.step;
+ const [,t,,b]=bounds(poly);
+ function fan(p){
+  if(p.length<3)return;
+  const i=xyz.length/3;
+  for(const [x,z] of p)xyz.push(x,(upper&&z>=432&&x>=1078&&x<=1164?hillY:surfaceY(x,z))+dy,z);
+  for(let j=2;j<p.length;j++)idx.push(i,i+j,i+j-1)
+ }
+ for(let z=floor(t/s)*s;z<b;z+=s){
+  let row=slicePoly(poly,0,1,z);
+  if(row.length<3)continue;
+  row=slicePoly(row,0,-1,-z-s);
+  if(row.length<3)continue;
+  const [l,,r]=bounds(row);
+  for(let x=floor(l/s)*s;x<r;x+=s){
+   let p=slicePoly(row,1,0,x);
+   if(p.length<3)continue;
+   p=slicePoly(p,-1,0,-x-s);
+   if(p.length<3)continue;
+   fan(slicePoly(p,-1,1,z-x));fan(slicePoly(p,1,-1,x-z))
+  }
+ }
+}
+function gradePath(a,b,w,col,mat,dy,upper=false){
+ const dx=b[0]-a[0],dz=b[1]-a[1],length=hypot(dx,dz);
+ if(length<.005)return;
+ const x=-dz*w*.5/length,z=dx*w*.5/length;
+ const p=(q,s)=>[q[0]+x*s,q[1]+z*s];
+ gradePatch([p(a,-1),p(b,-1),p(b,1),p(a,1)],col,mat,dy,upper)
+}
+function gradeCorner(x,z,r){
+ gradePatch(Array.from({length:14},(_,k)=>[x+r*cos(k*TAU/14),z+r*sin(k*TAU/14)]),0xd7cdba,paving,.034)
+}
+function flushGrading(){
+ for(let {xyz,idx,col,mat} of gradedSurfaces.values())if(idx.length)surface(xyz,idx,col,mat,false);
+ gradedSurfaces.clear()
+}
+function padLevel(p){
+ let h=ground;
+ for(let i=0;i<p.length;i++){
+  const [a,b]=p[i],[c,d]=p[(i+1)%p.length];
+  const n=Math.ceil(hypot(a-c,b-d)/1.65);
+  for(let j=0;j<n;j++)h=max(h,surfaceY(mix(a,c,j/n),mix(b,d,j/n)))
+ }
+ return Math.round(h*20)*.05
+}
+for(let [id,p] of Object.entries(plots))siteLevel[id]=padLevel(p);
+grounds();
+
+function flatLand(x,z,d){
+ const a=hillAt(x,z);
+ return abs(hillAt(x-d,z)-a)<.16&&abs(hillAt(x+d,z)-a)<.16&&abs(hillAt(x,z+d)-a)<.16&&abs(hillAt(x,z-d)-a)<.16
+}
+
+// Exposed edges, nosings and balustrades are separate solids so the slope
+// also reads when viewed across the lake, from below or in the evening.
+function buildFlights(){
+ for(const {x,z,len,w,part,tread,n,runs,profile,point,dx} of flights){
+  const pt=(k,d,dy)=>{const [X,Z]=point(k,d);return [X,profile(k)+dy,Z]};
+  const rotation=dx?PI/2:0;
+  const forest=x===216;
+  const hue=forest?0xb59876:0xeadac0;
+  for(let j=0;j<runs;j++){
+   const u=part*j,v=u+tread*n,end=u+part;
+   for(let k=0;k<=n;k++){
+    const a=u+k*tread,b=k===n?end:a+tread;
+    const [X,Z]=point((a+b)*.5),h=profile(b)+.115;
+    box(X,h-.36,Z,w,.72,b-a+.012,hue,paving,rotation);
+    if(k!==n){
+     const [xx,zz]=point(a+.038);
+     box(xx,h+.008,zz,w-.4,.022,.062,forest?bronze:0xb49e79,solid,rotation,false)
+    }
+   }
+   for(let side of [-1,1]){
+    const d=side*(w/2-.12);
+    for(const [a,b] of [[u,v],[v,end]]){
+     bar(pt(a,d,.13),pt(b,d,.13),.32,.58,limestone);
+     bar(pt(a,d,.413),pt(b,d,.413),.44,.091,ivory);
+     bar(pt(a,d,1.12),pt(b,d,1.12),.086,.079,bronze,metal);
+     bar(pt(a,d,.771),pt(b,d,.771),.048,.048,iron);
+     bar(pt(a,d-side*.17,.229),pt(b,d-side*.17,.229),.073,.087,cream,trimLight,false);
+     const m=Math.ceil((b-a)/1.55);
+     for(let i=0;i<m;i++){
+      const k=mix(a,b,i/m);
+      rod(pt(k,d,.41),pt(k,d,1.12),.062,.062,bronze)
+     }
+    }
+    if(j%2===0){
+     const [X,Y,Z]=pt(v,d,.68);
+     box(X,Y,Z,.39,1.17,.39,ivory);box(X,Y+.61,Z,.44,.138,.44,bronze);
+     box(X,Y+.42,Z,.398,.162,.398,cream,lightMat)
+    }
+    if(j===runs-1)rod(pt(end,d,.4),pt(end,d,1.13),.094,.094,bronze)
+   }
+  }
+ }
+ // Landing between the three flights and the upper reflecting pool.
+ path([1098,405],[1141,405],2.08,0xe7d9bf,paving,2.473);
+ path([1092,418.4],[1146,418.4],1.3,0xe7d9bf,paving,2.471);
+ path([1106,395],[1106,405],2.32,ivory,paving,2.477);
+ path([1133,395],[1133,405],2.32,ivory,paving,2.477)
+}
+buildFlights();
+
+// Stone parapet along the south lip of the upper motor court.
+function hillParapet(){
+ const start=995,end=1074;
+ for(let x=start;x<end;x++){
+  const a=surfaceY(x,422),b=surfaceY(x+1,422);
+  const point=(t,d)=>[x+t,mix(a,b,t)+d,423.93];
+  bar(point(0,-5.62),point(1,-5.62),.57,11.25,0xd7c8b0,paving);
+  bar(point(0,-.036),point(1,-.036),4.16,.38,limestone,paving);
+  bar(point(0,.26),point(1,.26),.62,.53,ivory);
+  bar(point(0,-.47),point(1,-.47),.67,.125,cream,trimLight);
+  bar(point(0,1.29),point(1,1.29),.075,.085,bronze);
+  bar(point(0,.884),point(1,.884),.053,.063,iron);
+  rod(point(0,.52),point(0,1.31),.073,.074,bronze)
+ }
+ block(1034.5,423.94,79,.57,0,summitY+1.36)
+}
+hillParapet();
+
+// Return walls where the railway cuts through the two sides of the podium.
+// Their caps follow the terrain above the track, independently of train height.
+for(const [start,end] of [[1051,1079],[1163,1190]]){
+ for(let x=start;x<end;x++){
+  const top=surfaceY(x+.5,432);
+  if(top<ground+.68)continue;
+  box(x+.5,top*.5,433.87,1.01,top,.45,0xcabb9d,paving);
+  const cap=(dx,dz,y)=>[x+dx,surfaceY(x+dx,432)+y,433.87+dz];
+  bar(cap(0,-.88,.06),cap(1,-.88,.06),2.21,.23,ivory);
+  bar(cap(0,.23,-.27),cap(1,.23,-.27),.16,.11,cream,trimLight);
+  if(x%4===1)box(x+.5,(top+ground)*.5,434.1,.22,top-ground,.22,0xe8d9c1);
+  block(x+.5,433.87,1,.5,0,top+.12)
+ }
+}

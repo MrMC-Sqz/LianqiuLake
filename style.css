@@ -1,0 +1,140 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--gold:#ffdb96;--edge:clamp(20px,3.6vw,78px);--foot:clamp(24px,5vh,65px)}
+body{margin:0;background:#132634;color:#fff;font:14px "Microsoft YaHei UI","PingFang SC",sans-serif;overflow:hidden;user-select:none}
+canvas{display:block}
+#scene,#loading,#hud{position:fixed;inset:0;width:100%;height:100%}
+#scene{outline:none;touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+#loading{display:flex;flex-direction:column;gap:22px;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 66%,#375369,#0a2135);z-index:10;letter-spacing:3px;transition:opacity .45s}
+.loader{width:35px;height:35px;border:2px solid #fff2;border-top-color:var(--gold);border-radius:100%;animation:spin .86s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+#hud{background:linear-gradient(#0613227d,transparent 19%,transparent 71%,#03111c8c);pointer-events:none;transition:opacity .25s}
+button{cursor:pointer;color:inherit;border:0;outline-offset:4px;font:inherit;padding:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .24s,color .22s,transform .22s}
+button:hover{color:var(--gold)}button:active{transform:scale(.96)}
+[hidden]{display:none!important}
+#hud button,#playbar{pointer-events:auto}
+.glass{border:1px solid #ffffff47;border-radius:48px;box-shadow:0 5px 22px #0614201f;backdrop-filter:blur(20px) saturate(120%);background:rgba(12,30,45,.6)}
+button.glass:hover{background:#102e44c4}
+button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header,.brand,.tools,#place,nav,.dialogTitle,.legend,.manualActions{display:flex;align-items:center}
+header{position:absolute;top:clamp(22px,4.4vh,60px);left:var(--edge);right:var(--edge);justify-content:space-between}
+.brand{gap:14px;letter-spacing:2.1px;font-size:20px;font-weight:600;text-shadow:0 2px 10px #17253575}
+.brand small{display:block;font:10px Arial;letter-spacing:2.9px;margin-top:6px}
+.brand svg{width:53px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 2px 3px #071a323d)}
+.tools{gap:10px}.tools button,#restore,#altitude button{width:44px;height:44px}
+#time{width:auto;padding:0 17px;font-size:14px;letter-spacing:1px}
+#time svg{color:var(--gold)}
+#compass{position:absolute;width:min(28vw,320px);left:50%;top:0;transform:translateX(-50%);filter:drop-shadow(0 1px 3px #00122688)}
+#place{position:absolute;left:var(--edge);bottom:var(--foot);gap:20px;text-shadow:0 2px 7px #071224b3}
+#radar{position:relative;border:1px solid #ffffffc7;border-radius:50%;padding:4px;background:#04263573;box-shadow:0 3px 16px #111d2b66}
+#radar:hover{transform:scale(1.04)}
+#mini{border-radius:50%;width:clamp(112px,9.8vw,170px);aspect-ratio:1}
+#radar span{position:absolute;top:4px;left:50%;transform:translateX(-50%);font:600 11px Arial;color:white;text-shadow:0 0 5px #031619}
+#where{margin:0 0 10px;font-weight:500;font-size:clamp(21px,1.85vw,32px);letter-spacing:.12em}
+#mapButton{font-size:13px;text-shadow:inherit;letter-spacing:1px}
+#mapButton svg{width:16px;height:16px;color:var(--gold)}
+kbd{font:12px Arial;min-width:21px;display:inline-block;text-align:center;padding:3px 5px;border:1px solid #ffffff7a;border-radius:5px;color:#fff;background:#0c20332e}
+#playbar{position:absolute;bottom:var(--foot);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:12px}
+nav{padding:5px;gap:3px}nav button{border-radius:34px;gap:9px;white-space:nowrap;padding:0 21px;height:42px;letter-spacing:1px;font-size:15px}
+nav button[aria-pressed=true]{color:#202d36;background:linear-gradient(135deg,#ffe7b7,#f1c780);box-shadow:0 2px 7px #0b172c26}
+#trainTools{display:flex;gap:8px}#trainTools:has([hidden]){display:none}#rideCam,#otherTrain{padding:9px 14px;font-size:13px}
+#keys{position:absolute;right:var(--edge);bottom:var(--foot);text-shadow:0 1px 4px #14233199;color:#fffffff0;display:grid;grid-template-columns:auto auto;gap:9px 11px;align-items:center;font-size:13px;letter-spacing:1.5px}
+#keys div{text-align:right}#keys kbd{margin-left:4px}#keys svg{vertical-align:middle;width:20px;height:21px;fill:none;stroke:#fff;stroke-width:1.65;stroke-linecap:round}
+#reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:100%;width:5px;height:5px;background:#fff;box-shadow:0 1px 4px #001f3d;opacity:0}
+.locked #reticle{opacity:.83}
+#toast{position:absolute;top:17%;left:50%;transform:translate(-50%,-5px);pointer-events:none;border-radius:25px;padding:10px 18px;background:#071b2abd;opacity:0;transition:opacity .22s,transform .22s;letter-spacing:1px;font-size:13px;text-align:center}
+#toast.active{opacity:1;transform:translate(-50%,0)}
+#restore,#altitude,#stick,.phoneInfo{display:none}
+.clean #hud{opacity:0}.clean #hud *{pointer-events:none!important}
+.clean #restore{display:flex;position:absolute;bottom:var(--foot);right:var(--edge);opacity:.28}
+.clean #restore:hover{opacity:1}
+dialog{padding:28px;border:1px solid #ffffff42;border-radius:22px;background:#102637ed;backdrop-filter:blur(24px);color:white;width:min(890px,94vw,116vh);max-height:92dvh;box-shadow:0 24px 110px #08182950}
+dialog::backdrop{background:#0613217d;backdrop-filter:blur(6px)}
+.dialogTitle,.legend{justify-content:space-between}
+h2{margin:0 0 6px;font-weight:500;font-size:23px;letter-spacing:3px}small{font-size:13px;line-height:1.7;color:#bdcbd5;letter-spacing:1px}
+.close{width:36px;height:36px;border-radius:22px;background:#ffffff19;flex:none}
+#atlas{position:relative;margin:18px 0;overflow:hidden;border-radius:13px}
+#map{width:100%;cursor:crosshair}
+.poi{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;border-radius:23px;background:#122b3dec;border:1px solid #ffffff8f;padding:8px 12px;letter-spacing:1px;box-shadow:0 3px 9px #07203038;font-size:13px;gap:5px}
+.poi svg{width:15px;height:15px;color:var(--gold)}.poi:active,.poi:hover{transform:translate(-50%,-50%) scale(1.06)}
+.legend{color:#d4dce3;font-size:13px;justify-content:flex-start;gap:22px}
+#overview{margin-left:auto;color:var(--gold);border:1px solid #ffdb9666;border-radius:28px;padding:7px 13px;gap:6px;white-space:nowrap}#overview:hover{background:#ffdb961a}#overview svg{width:16px;height:16px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ffcf70;margin-right:7px}
+.legend span:nth-child(2) i{background:#e15444}
+#manual{width:min(520px,93vw);line-height:1.85;color:#f6efe7}
+.hints{padding:1px 16px;background:#ffffff0c;border-radius:14px;color:#cfdde6;font-size:13px}
+.hints b{color:var(--gold);font-weight:500;margin-right:12px}
+.manualActions{gap:12px;margin:18px 0}.manualActions button{background:#ffffff17;padding:6px 18px;border-radius:28px;letter-spacing:1px}
+@media(max-width:1000px){#compass{display:none}#keys{font-size:11px;gap:7px}nav button{padding:0 15px}#place{gap:13px}#mini{width:94px}}
+@media(pointer:coarse),(max-width:850px){
+ #keys,#radar,#place kbd{display:none}
+ #place{top:98px;bottom:auto}#where{font-size:17px;margin:0 0 6px}
+ .phoneInfo{display:block;color:var(--gold)}.hints{display:none}
+ #stick{position:absolute;bottom:calc(var(--foot) + 65px);left:var(--edge);width:102px;height:102px;border-radius:50%;display:grid;place-items:center;border:1px solid #ffffff8c;background:#0f23355e;pointer-events:auto;touch-action:none}
+ #stick div{background:#ffffffbf;width:40px;height:40px;border-radius:50%}
+ #altitude{position:absolute;right:var(--edge);bottom:calc(var(--foot) + 65px);display:flex;flex-direction:column;gap:9px;font-size:24px;touch-action:none}
+ #altitude button{touch-action:none}
+}
+@media(max-width:660px),(max-height:520px){
+ :root{--edge:16px;--foot:16px}
+ header{top:19px}.brand{font-size:14px;letter-spacing:.4px;gap:6px}.brand small{font-size:7px;letter-spacing:1.55px;margin-top:3px}.brand svg{width:32px}
+ .tools{gap:5px}.tools button,#time{height:34px;width:34px;padding:0}#time span,#fullscreen{display:none}
+ .tools svg{width:16px;height:16px}#place{top:71px;bottom:auto}
+ #keys,#compass,#radar{display:none}nav button{height:34px;font-size:13px;padding:0 14px;gap:6px}
+ nav button svg{width:17px;height:17px}#toast{font-size:12px;top:25%;width:max-content;max-width:90vw}
+ .poi{font-size:10px;padding:5px 7px;letter-spacing:0}.poi svg{display:none}
+ dialog{padding:14px;border-radius:16px}h2{font-size:19px}small,.legend{font-size:11px}.legend{gap:8px}
+ #mapButton{font-size:12px}
+}
+@media(max-width:350px){.brand svg{display:none}.tools{gap:3px}nav button{padding:0 11px}}
+@media(max-height:520px){#stick,#altitude{bottom:var(--foot)}#where{font-size:15px}#playbar{gap:6px}}
+#guide{width:min(1350px,95vw,184vh)}
+#atlas{overflow:auto}#map{min-width:940px}.poi{padding:6px 10px;font-size:12px}#layoutMap{position:relative;min-width:940px}
+@media(max-width:1060px){#atlas{scrollbar-width:thin}.poi{font-size:11px;padding:5px 8px}}
+
+.trainMark{position:absolute;border-radius:24px;transform:translate(-50%,-50%);line-height:1;letter-spacing:.25px;color:#fff;background:#c73734;border:1px solid #fff8e0;box-shadow:0 2px 5px #3507074d;font:bold 11px Arial;gap:3px;padding:4px 6px;transition:background .18s}
+.trainMark:hover,.trainMark:active{transform:translate(-50%,-50%);background:#a42424;color:white;z-index:3}
+.trainMark svg{width:13px;height:14px}
+#guide{overflow:hidden;display:none;flex-direction:column}#guide[open]{display:flex}
+#atlas{min-height:0;overscroll-behavior:contain}
+@media(max-height:610px){#guide{padding:11px 17px}#guide .dialogTitle small{display:none}#guide .dialogTitle h2{margin:0;font-size:18px}#atlas{margin:9px 0}}
+@media(pointer:coarse) and (orientation:portrait){#guide{padding:14px}#atlas{scrollbar-width:thin}}
+@media(max-width:1010px){#where{font-size:17px}}
+
+
+#gradeInfo{font-size:13px;letter-spacing:.06em;font-variant-numeric:tabular-nums;color:#fff0cf;margin:-3px 0 10px;text-shadow:0 1px 4px #102022,0 2px 8px #102022a1}
+.poi.slopePlace{background:#24554af5;border-color:#ebf3d7}
+.legend .reliefKey{display:flex;align-items:center;gap:8px}
+.reliefKey em{width:94px;height:8px;border-radius:9px;background:linear-gradient(90deg,#bed5a7,#9bba7b,#ccbb79,#f6dfa9)}
+@media(max-width:720px){.legend .reliefKey{display:none}#gradeInfo{font-size:11px;margin:0 0 6px}}
+@media(max-height:490px){#gradeInfo{font-size:10px;margin:0 0 3px}}
+
+/* Context actions sit above the existing mode bar, reachable on touch screens. */
+#stationActions{display:flex;align-items:center;justify-content:center;gap:7px;width:max-content;max-width:96vw}
+#stationActions button{font-size:13px;min-height:40px;padding:8px 16px;white-space:nowrap;background:#102a39df;border-color:#fce9c176}
+#stationActions button:hover{background:#173a4b}
+#stationActions svg,#stationActions kbd{color:var(--gold);border-color:#ffdb9677}
+#stationActions button:disabled{cursor:default}
+#stationList{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;flex:none;margin-bottom:16px}
+#stationList button{padding:8px 3px;gap:6px;background:#ffffff0d;border:1px solid #ffffff26;border-radius:8px;white-space:nowrap;font-size:13px}
+#stationList button:hover,#stationList button:focus-visible{background:#ffffff1c;border-color:#ffdb967d}
+#stationList svg{width:14px;height:14px;color:var(--gold)}
+@media(max-width:940px){
+ #stationList{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ #stationList button{font-size:12px;padding:6px 0;gap:3px}
+}
+@media(max-width:660px){
+ #stationActions button{min-height:36px;padding:6px 10px;gap:5px;font-size:12px}
+ #stationActions svg{width:16px;height:16px}
+ #stationList{margin-bottom:10px}
+ #stationList svg{width:12px}
+ #stationList button{font-size:11px}
+}
+@media(pointer:coarse) and (max-width:580px){
+ #stationActions:has(+ #trainTools #rideCam[hidden]){align-items:flex-end;flex-direction:column;position:absolute;bottom:56px;right:calc(50% - 50vw + var(--edge))}
+}
+@media(max-height:490px){
+ #stationList{grid-template-columns:repeat(8,minmax(0,1fr));margin-bottom:6px}
+ #stationList button{font-size:11px;padding:4px 1px}
+ #stationList svg{display:none}
+}
+@media(max-width:365px){#stationList svg{display:none}}

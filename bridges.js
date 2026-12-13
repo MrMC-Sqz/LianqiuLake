@@ -1,0 +1,171 @@
+'use strict';
+// West to east, a single purple bow, twin white ribs and gold spandrel arches.
+// Each deck supplies its real 3D centre line to the map and walking physics.
+const safetyGlass=new T.MeshPhongMaterial({color:0xb0d7de,shininess:90,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});
+const whiteBridge=0xf5eee0,berry=0x655788,champagne=0xd5b877;
+function smooth01(v){const t=clamp(v,0,1);return t*t*(3-2*t)}
+function bridgeFloor(x,z,eye){
+ for(const deck of crossings){
+  if(x<deck.left||x>deck.right||z<deck.first||z>deck.last)continue;
+  const at=deck.atZ(z);
+  const u=abs(x-at.x)*at.cos;
+  if(u>deck.w/2+.2||deck.elevated&&eye<at.y-.14)continue;
+  if(u>deck.w/2-.47&&eye>at.y+.65&&eye<at.y+3.2)return null;
+  return at.y
+ }
+}
+function bridge(name,pts,width,height,edge,raised=false){
+ const full=pts.length-1,first=pts[0][1],last=pts[full][1],half=width/2;
+ const dz=(last-first)/full;
+ function center(z){
+  const f=clamp((z-first)/dz,0,full),i=min(full-1,floor(f));
+  return mix(pts[i][0],pts[i+1][0],f-i)
+ }
+ function atZ(z){
+  const a=Math.atan2(center(z+.75)-center(z-.75),1.5);
+  return {x:center(z),y:height(z),cos:cos(a),sin:sin(a)}
+ }
+ const at=(z,u=0,v=0)=>{
+  const a=atZ(z);return [a.x+a.cos*u,a.y+v,z-a.sin*u]
+ };
+ const absolute=(z,u,y)=>at(z,u,y-height(z));
+ const [l,,r]=bounds(pts);
+ crossings.push({name,pts,w:width,atZ,first,last,left:l-width,right:r+width,elevated:raised});
+ const n=Math.ceil((last-first)/1.56);
+ const sample=op=>Array.from({length:n+1},(_,i)=>op(mix(first,last,i/n)));
+ const strip=(u,v,U,V,col,mat=solid,cast=true)=>ribbon(sample(z=>[at(z,u,v),at(z,U,V)]),col,mat,cast);
+ strip(-half,0,half,0,0xcbbda3,paving);
+ strip(-half+.32,-.69,half-.32,-.69,0xaaa18c);
+ for(let s of [-1,1]){
+  const h=s*half,g=h-s*.17;
+  strip(h,0,h,-.46,edge,metal);
+  strip(h,-.46,h-s*.32,-.69,0xd8cbb0);
+  strip(h+s*.014,-.14,h+s*.014,-.22,cream,trimLight,false);
+  strip(h,0,h-s*.4,.025,edge,metal);
+  strip(h-s*.4,.025,h-s*.46,.013,0x695c42);
+  strip(g,.135,g,1.12,0xdbeaea,safetyGlass,false);
+  for(let i=0;i<n;i++){
+   const a=mix(first,last,i/n),b=mix(first,last,(i+1)/n);
+   bar(at(a,g,.087),at(b,g,.087),.117,.175,0x756e62,metal,false);
+   bar(at(a,g,1.13),at(b,g,1.13),.083,.079,0x705943,metal,false);
+   bar(at(a,g,1.077),at(b,g,1.077),.051,.031,cream,trimLight,false);
+   rod(at(a,g,.12),at(a,g,1.13),.036,.043,0x86979a,metal,unit,false);
+   if(i%5===0){
+    bar(at(a,g-s*.075,.072),at(a+.36,g-s*.075,.072),.045,.057,cream,lightMat,false)
+   }
+  }
+ }
+ return {at,absolute,center,height}
+}
+// Narrow infill along the approaches. The canal under the central span remains open.
+for(const [a,b] of [[257,487],[557,757]]){
+ const row=spine.filter(([,z])=>z>=a&&z<=b);
+ const side=s=>row.map(([x,z])=>[x+s*(z>425&&z<580?16:13.65),z]);
+ const p=side(-1).concat(side(1).reverse());
+ infill.push(p);shapeFloor(p,2.395,0x82994e,grass);
+ const z=a<400?b:a,x=row.find(k=>k[1]===z)[0];
+ bar([x-16,1,z],[x+16,1,z],.52,2.8,0xae997b,paving)
+}
+function moonCrossing(){
+ const x=620,c=506,r=22.8;
+ // Continue over the D track at concourse level. The north end meets the G bank.
+ const approach=Array.from({length:81},(_,i)=>{
+  const z=mix(453,532.8,i/80);
+  return [x+9*smooth01((486-z)/32),z]
+ });
+ const {at,absolute,center}=bridge('月亮桥',approach,7.1,z=>8.92+.32*smooth01((27-abs(z-c))/17),0xf4f3e8,true);
+ for(const z of [464,473])for(const s of [-1,1]){
+  const X=center(z)+s*2.59,h=8.24-hillAt(X,z);
+  if(h>.1)cyl(X,8.24-h/2,z,.42,h,ivory)
+ }
+ gradePath([629,454],[629,433],5.8,0xe4d6bf,paving,.06);
+ gradePath([629,433],[643,433],5.8,0xe4d6bf,paving,.06);
+ gradePath([629,433],[629,410],4.7,0xe4d6bf,paving,.055);
+ // The bow and its reflection read as one circle, with the crossing cables on one side.
+ const hoop=(t,rad=0,u=0)=>absolute(c-(r+rad)*cos(t),-3.84+u+.58*sin(t),.14+(r+rad)*sin(t)*.92);
+ const curve=(a,b,d,e,col,mat)=>ribbon(Array.from({length:109},(_,i)=>[hoop(i*PI/108,a,b),hoop(i*PI/108,d,e)]),col,mat);
+ for(let s of [-1,1]){
+  curve(-.79,s*.59,.79,s*.59,berry,metal);
+  curve(s*.79,-.59,s*.79,.59,0x57496f,metal);
+  curve(.59,s*.6,.68,s*.6,0xefabd0,trimLight);
+  const z=c+s*r;
+  box(x-3.84,.17,z,1.58,.71,2.16,0x5e526a);
+  for(let i=0;i<3;i++){
+   const z1=c+s*(2.4+5.5*i),z2=c+s*(11-9.8*i);
+   const p=hoop(Math.acos((c-z1)/r),-.71,.24);
+   const q=at(z2,-3.27,.02);
+   rod(p,q,.081,.081,0xd5d8df,metal,cylinder);
+   rod(p,V(...p).lerp(V(...q),.079).toArray(),.095,.095,0x7a7e8a,metal,cylinder)
+  }
+  for(let k of [-1,1]){
+   const pad=at(c+s*19,k*2.62,-.74);
+   cyl(pad[0],pad[1]/2,pad[2],.41,pad[1]+.25,whiteBridge)
+  }
+ }
+}
+function goldCrossing(){
+ const x=969;
+ const {at,height,absolute}=bridge('拱桥',[[x,553],[x,608]],7.2,z=>2.48+2.06*smooth01(min(z-553,608-z)/14),champagne);
+ const start=557.1,len=11.7;
+ for(let j=0;j<=4;j++){
+  const a=start+j*len;
+  box(x,.16,a,6.73,.52,.96,limestone);
+  for(let s of [-1,1]){
+   const u=3.22*s;
+   const top=z=>height(z)-.76;
+   if(j===4)continue;
+   const arc=t=>absolute(a+len*t,u,mix(.33,top(a+len*t),4*t*(1-t)));
+   for(let i=0;i<27;i++){
+    let A=arc(i/27),B=arc((i+1)/27);
+    bar(A,B,.48,.43,champagne,metal);
+    bar([A[0]+s*.25,A[1],A[2]],[B[0]+s*.25,B[1],B[2]],.042,.073,cream,trimLight,false)
+   }
+   if(j>0){
+    rod(absolute(a,u,.21),at(a,u,-.71),.26,.26,champagne,metal);
+    for(let d of [-1,1])for(let k=0;k<18;k++){
+     const point=t=>absolute(a+d*(.93-.93*cos(t)),u,top(a)-1.025+sin(t));
+     bar(point(k*PI/18),point((k+1)*PI/18),.27,.19,champagne,metal)
+    }
+   }
+  }
+ }
+}
+function rainbowCrossing(){
+ const {at,absolute,center,height}=bridge('彩虹桥',spine,7.55,z=>2.45+8.25*smooth01(min(z-257,757-z)/133),whiteBridge,true);
+ for(let z of [290,316,341,369,397,421,468,594,622,648,671,700,725]){
+  const x=center(z),h=height(z)-.74;
+  cyl(x,h/2,z,.76,h,0xe5dfcd);block(x,z,1.48,1.48,0,h);
+  for(let s of [-1,1])bar(at(z,0,-2.1),at(z,s*2.99,-.68),.79,.69,0xe8dfd0)
+ }
+ const z0=486,z1=554;
+ for(const s of [-1,1]){
+  const arch=t=>absolute(mix(z0,z1,t),s*(5.23-2.29*sin(PI*t)),.49+25.15*4*t*(1-t));
+  // Tangential fork from the handrail into the main rib, meeting at the exact same point.
+  const end=t=>{
+   const far=t>.5,f=far?1-t:t;
+   const join=.338,joinZ=mix(z0,z1,far?1-join:join);
+   const z=mix(far?z1+17:z0-17,joinZ,f/.38);
+   const m=clamp(f/.38,0,1);
+   const dy=arch(join)[1]-10.38;
+   return absolute(z,s*mix(3.59,5.23-2.29*sin(PI*join),smooth01(m)),10.38+dy*m*m*(1.52-.52*m))
+  };
+  for(let i=0;i<100;i++){
+   let t=i/100,b=(i+1)/100,A=arch(t),B=arch(b);
+   bar(A,B,1.11,1.4,whiteBridge,metal);
+   bar([A[0]+s*.61,A[1]+.45,A[2]],[B[0]+s*.61,B[1]+.45,B[2]],.11,.091,cream,trimLight,false);
+   if(i<38||i>=62)bar(end(t),end(b),.79,.81,whiteBridge,metal);
+   if(i%8===2&&A[1]>11.9){
+    const q=at(mix(z0,z1,t),s*3.63,-.2);
+    rod(A,q,.062,.062,0xbdb59e,metal,cylinder);
+    rod(q,V(...q).lerp(V(...A),.09).toArray(),.13,.13,champagne,metal,cylinder)
+   }
+  }
+  for(let t of [0,1]){
+   const [x,,z]=arch(t);
+   cyl(x,.3,z,1.23,1.44,limestone);block(x,z,2.32,2.32,0,1)
+  }
+ }
+ for(let t of [.32,.46,.6])bar(archAcross(t,-1),archAcross(t+.08,1),.88,.73,whiteBridge,metal);
+ function archAcross(t,s){return absolute(mix(z0,z1,t),s*(5.23-2.29*sin(PI*t)),.49+25.15*4*t*(1-t))}
+}
+moonCrossing();rainbowCrossing();goldCrossing();
