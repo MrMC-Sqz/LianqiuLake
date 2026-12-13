@@ -64,6 +64,7 @@ const flights=[
  [958,338,1,0,48,5.8,ground,summitY,6,18],
  [1246,362,-1,0,50,5.2,ground+.23,summitY,6,18],
  [216,564,0,1,42,4.3,ground+.36,forestY-.8,5,12],
+ [1187,426.6,-1,0,20,3.48,4.83,hillY,4,14],
  ...[1106,1119.5,1133].map(x=>[x,418,0,-1,14,x===1119.5?5.2:3.4,hillY,summitY,3,13])
 ].map(([x,z,dx,dz,len,w,lo,hi,runs,n])=>{
  const part=len/runs,landing=part*.137,tread=(part-landing)/n;
@@ -185,7 +186,7 @@ function buildHeightField(){
   for(const f of flights){
    const a=x-f.x,c=z-f.z,s=a*f.dx+c*f.dz,d=abs(a*f.dz-c*f.dx);
    if(d>f.w*.5+8||s< -3||s>f.len+3)continue;
-   const weight=ramp(f.w*.5+7,f.w*.5+1,d)*fade(s,-3,0,f.len,f.len+3);
+   const weight=ramp(f.x===1187?6.5:f.w*.5+7,f.w*.5+1,d)*fade(s,-3,0,f.len,f.len+3);
    rise=mix(rise,f.profile(s)-ground,weight)
   }
   // Along the E promenade, water spills across a sequence of shallow basins.
@@ -201,6 +202,12 @@ function buildHeightField(){
    // A gently falling stepped lawn opens out to the inlet.
    const garden=fade(x,232,250,280,301)*fade(z,378,387,403,411);
    rise=mix(rise,6.5*ramp(295,252,x),garden)
+  }
+  // The A3 gallery occupies a shallow bench along the hillside. Blend the
+  // uphill and downhill verges into it without lifting the grass track.
+  if(k==='A'&&z>=420&&z<=434&&x>1163&&x<1226){
+   const weight=fade(z,420,424,428,434)*fade(x,1187,1189,1214,1226);
+   rise=mix(rise,2.43,weight)
   }
   gridHeights[i]=rise<.006?0:rise
  }

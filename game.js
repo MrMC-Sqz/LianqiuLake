@@ -16,7 +16,7 @@ function footing(x,z,eye=0){
  return floor!==null&&!obstructed(x,floor+1.56,z,.41)?floor:null
 }
 function land(x,z,forward=false,eye=0){
- x=clamp(x,102,1560);z=clamp(z,263,747);x=min(x,z+868);
+ x=clamp(x,102,1560);z=clamp(z,263,747);x=min(x,z+901);
  // Search from the projected camera position out towards the nearest walkable surface.
  for(let r=0;r<134;r+=.84){
   const n=1+Math.ceil(r*2.4);

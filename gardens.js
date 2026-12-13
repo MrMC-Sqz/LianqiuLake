@@ -44,6 +44,7 @@ function aboveBridge(x,z,margin=0){
  return z>=b.first-margin&&z<=b.last+margin&&abs(x-b.atZ(z).x)<b.w/2+margin
 }
 function tree(x,z,height=7.8,tone=pick(foliage),far=false){
+ if(far&&abs(x-1249)<18&&abs(z-362)<15)return;
  const h=height,y=hillAt(x,z)+.01,width=h*rnd(.29,.435),shape=rnd(.29,.45),bark=pick([0x564233,0x6b5746,0x66584b]);
  if(!far){
   if(gardenClear(x,z,width*.58)||aboveBridge(x,z,width)||westPromenade(x,z,width*.42)||onPassingLine(x,z,width*.5)||inStation(x,z,width*.94)||onStationPath(x,z,.86))return;
@@ -91,7 +92,10 @@ function gardens(){
   let u=(b[0]-a[0])/len,v=(b[1]-a[1])/len;
   for(let i=4;i<len;i+=12){
    const X=a[0]+i*u,Z=a[1]+i*v;
-   if(rnd()<.58&&free(X,Z,1.35)&&abs(X-969)>5&&abs(X-620)>5&&!nearTrack(X+v*1.65,Z-u*1.65,3.08))lamp(X+v*1.65,Z-u*1.65);
+   if(rnd()<.58&&free(X,Z,1.35)&&abs(X-969)>5&&abs(X-620)>5&&!nearTrack(X+v*1.65,Z-u*1.65,3.08)){
+    const px=X+v*(w*.5+.43),pz=Z-u*(w*.5+.43);
+    if(landHere(px,pz)&&!nearTrack(px,pz,3.08)&&!onPath(px,pz))lamp(px,pz)
+   }
    for(let side of [-1,1]){
     const x=X+side*v*(w*.5+2.44),z=Z-side*u*(w*.5+2.44);
     if(!free(x,z,2.3)||onPath(x,z)||rnd()<.21)continue;
@@ -272,9 +276,9 @@ function watersidePlanting(){
   }
  }
  // Low timber landings, outside the walking clearance of the promenade.
- for(let [x,z,w,d] of [[575,471,13,4.5],[596,480.3,9,3],[1141,595,10,3.6]]){
+ for(let [x,z,w,d] of [[1141,595,10,3.6]]){
   if(!onLake(x,z))continue;
-  const shore=x>1100?603:x>590?473:458;
+  const shore=603;
   link([x,shore],[x,z],2.34,2.51,0x976040,planks);
   link([x-w/2,z],[x+w/2,z],d,2.49,0x986546,planks);
   for(let X of [x-w*.43,x,x+w*.43])for(let Z of [z+d*.42,z-d*.42])cyl(X,1.34,Z,.142,2.96,bronze);
@@ -479,4 +483,16 @@ railGarden();
 }
 for(const [x,z] of [[198,613.6],[197,624.9],[218.7,634.8],[209,641.4],[226.5,617.6]]){
  if(!obstructed(x,hillAt(x,z)+1,z,1.32))tree(x,z,6.9,0x789036)
+}
+
+for(const [x,z,a] of quayTrees){
+ const h=5.2+.61*cos(x);
+ cyl(x,3+h*.34,z,.119,h*.68,0x665140);
+ for(let j=0;j<3;j++){
+  const t=a+j*TAU/3;
+  const X=x+.71*cos(t),Z=z+.71*sin(t);
+  rod([x,3+h*.41,z],[X,3+h*.762,Z],.081,.096,0x6d5743);
+  stamp(crown,leaves,j===0?0x6b883b:0x527035,X,3+h*(.76+j*.083),Z,1.63,1.73,1.59,t)
+ }
+ block(x,z,.23,.23,2.51,3+h)
 }

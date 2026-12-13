@@ -27,7 +27,7 @@ function roundWalk(points,width){
   if(!closed&&(i===0||i===n-1)){push(...b,i?u:U,i?v:V);continue}
   const angle=Math.atan2(u*V-v*U,u*U+v*V);
   if(abs(angle)<.002){push(...b,u,v);continue}
-  const k=Math.tan(angle*.5),cut=min(.49*l,.49*r,(width*1.32+3)*abs(k),8.4);
+  const k=Math.tan(angle*.5),cut=min(.49*l,.49*r,(width*1.93+4.8)*abs(k),11.6);
   const radius=cut/k,cx=b[0]-u*cut-v*radius,cz=b[1]-v*cut+u*radius;
   // Limit the chord error on the outside edge to about 8 mm.
   const steps=max(2,Math.ceil(abs(angle)*sqrt((abs(radius)+width*.5)/.064)));
@@ -78,38 +78,38 @@ const pathStone=custom('pathStone',`
   float tone=texture2D(uNoise,vec2(floor(board)+.5,71.5)/256.).a;
   diffuseColor.rgb*=(.69+.25*tone+.26*grain.b+.12*grain.a)*(1.-.56*seam);
  }else{
- float edgeDist=run.z-abs(st.y);
- float grain=texture2D(uNoise,posW.xz*.31).a;
- vec4 veins=texture2D(uNoise,posW.xz*.075);
- float warm=1.-step(.5,abs(districtStyle-1.));
- float cool=1.-step(.5,abs(districtStyle-2.));
- float town=step(2.5,districtStyle);
- float border=.235+warm*.17+town*.09;
- float blur=max(fwidth(edgeDist)*.65,.003);
- float band=(1.-smoothstep(border-blur,border+blur,edgeDist))*run.w;
- vec2 size=vec2(1.06-.28*warm-.17*cool-.22*town,.54-.14*warm-.09*cool-.12*town);
- // Stretcher bond on the path, short transverse stones along the water's edge.
- vec2 stones=st/size;
- vec2 aa=max(fwidth(st)/size,vec2(.002));
- stones.x+=.5*mod(floor(stones.y),2.);
- float key=texture2D(uNoise,(floor(stones)+.5)/256.).a;
- vec2 f=.5-abs(fract(stones)-.5);
- vec2 joint=(1.-smoothstep(vec2(.0),vec2(.006,.010)+aa*.55,f))*min(vec2(1.),vec2(.023,.04)/aa);
- float gap=max(joint.x,joint.y);
- float curb=st.x/(.72-.36*warm);
- float footprint=max(fwidth(curb),.003);
- float seam=(1.-smoothstep(0.,.012+.5*footprint,.5-abs(fract(curb)-.5)))*min(1.,.038/footprint);
- float detail=1.-smoothstep(18.,62.,distanceW);
- float slateTile=smoothstep(.93-.07*cool,.99,key)*(1.-warm*.83)*(1.-town*.72);
- vec3 stone=mix(vec3(1.),vec3(.47,.55,.64),slateTile)*(.86+.24*key+.09*veins.r);
- vec3 rim=mix(vec3(.73,.75,.78),vec3(.76,.49,.38),warm)*(.93+.15*texture2D(uNoise,vec2(floor(curb)+.5,37.5)/256.).a);
- vec3 albedo=mix(stone,rim,band);
- float strip=1.-smoothstep(.007,.014+blur,abs(edgeDist-border));
- float lip=1.-smoothstep(.025,.065+blur,edgeDist);
- float trim=max(lip*.42,strip*.56)*run.w*min(1.,.045/blur);
- albedo*=1.-trim-.43*mix(gap,seam,band)*detail;
- albedo*=.77+.14*veins.g+.09*veins.a+.24*grain;
- diffuseColor.rgb*=albedo;
+  // Mineral colour varies across a whole slab. The seams and arrises are
+  // distance filtered separately, so the paving doesn't sparkle under motion.
+  float warm=1.-step(.5,abs(districtStyle-1.));
+  float cool=1.-step(.5,abs(districtStyle-2.));
+  float town=step(2.5,districtStyle);
+  float curb=1.-step(-1.5,run.z);
+  vec2 tile=mix(vec2(1.19-.19*warm-.18*cool,.595-.095*warm-.09*cool),vec2(.885,.20),curb);
+  vec2 cell=st/tile;
+  vec2 footprint=max(fwidth(st),vec2(.0002));
+  cell.x+=mod(floor(cell.y),2.)*.5*(1.-curb);
+  vec2 id=floor(cell);
+  vec2 mm=(.5-abs(fract(cell)-.5))*tile;
+  vec2 blend=clamp(vec2(.022)/footprint,0.,1.);
+  vec2 seam=(1.-smoothstep(vec2(.001),vec2(.004)+footprint*.61,mm))*blend;
+  vec2 bevel=(1.-smoothstep(vec2(.003),vec2(.011)+footprint*.5,mm))*blend;
+  vec4 slab=texture2D(uNoise,(id+vec2(.5,37.5))/256.);
+  vec4 minerals=texture2D(uNoise,posW.xz*.093);
+  vec4 crystals=texture2D(uNoise,posW.xz*.77);
+  vec4 wash=texture2D(uNoise,posW.xz*.017);
+  float variation=.94+.11*slab.a+.058*(slab.g-.5);
+  float fleck=.054*(minerals.b-.5)+.111*(crystals.a-.5)+.066*(minerals.a-.5);
+  float patina=.94+.063*wash.g+.053*wash.b+.045*minerals.r;
+  float accent=smoothstep(.955-.042*cool,1.,slab.a)*(.42+cool*.2);
+  vec3 tone=mix(vec3(1.),vec3(.58,.64,.69),accent);
+  tone*=vec3(1.+warm*.08*(slab.g-.5),1.,1.-.092*(slab.b-.5));
+  tone=mix(tone,mix(vec3(.75,.777,.795),vec3(.81,.60,.485),warm),curb);
+  // A millimetre bevel catches the light only on the sun-facing edge.
+  vec2 lip=bevel*sign(fract(cell)-.5);
+  float relief=dot(lip,uSun.xz)*.19;
+  float grout=max(seam.x,seam.y)*.42;
+  float reveal=curb*smoothstep(.63,.99,run.w)*.23;
+  diffuseColor.rgb*=tone*((variation+fleck)*patina*(1.-grout-reveal+relief));
  }
 `);
 const stoneCompile=pathStone.onBeforeCompile;
@@ -121,9 +121,134 @@ pathStone.onBeforeCompile=s=>{
  s.fragmentShader=vary+s.fragmentShader
 };
 
+// Elevated gallery floors and timber bridges keep independent coordinates.
+const inGroundPlan=w=>!w.deck&&w.dy<.14&&!(w.upper&&w.curve.some(p=>p.z>=431.9));
+function pavementInputs(exportLines=true){
+ const lines=[];
+ let hash=2166136261;
+ function feed(value){hash=Math.imul(hash^Math.round(value*1000),16777619)}
+ for(const w of promenades)if(inGroundPlan(w)){
+  feed(w.w);feed(w.curve.length);
+  const points=exportLines?[]:null;
+  for(const {x,z} of w.curve){
+   feed(x);feed(z);
+   if(points)points.push([x,z])
+  }
+  if(points)lines.push([w.w,points])
+ }
+ return [hash>>>0,lines]
+}
+// Assemble the union of the ground walks, including concave intersection
+// returns. Each exposed boundary has a narrow raised cap and a vertical edge.
+function pavementGeometry(bins){
+ const {w:cols,x:X,z:Z,step}=terrainGrid;
+ const tones=[C(0xd8d2c6),C(0xd5bca4),C(0xd6d6cd),C(0xcecabd)];
+ const detail=(x,z)=>{
+  const code=regionAt(x,z);
+  return code==='F'?1:code==='E'?2:code==='B'?3:0
+ };
+ function patch(x,z){
+  const key=floor(x/136)*100+floor(z/136);
+  if(!bins.has(key))bins.set(key,{p:[],uv:[],idx:[],rgb:[],style:[]});
+  return bins.get(key)
+ }
+ // On level ground one long kerb needs only a cap and an outside face.
+ // In the hills preserve each change of slope, including the grid diagonal.
+ function levelPatch(l,t,r,b){
+  const i0=floor((l-X)/step),i1=floor((r-X)/step)+1;
+  const j0=floor((t-Z)/step),j1=floor((b-Z)/step)+1;
+  const y=gridHeights[j0*cols+i0];
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+   if(gridHeights[j*cols+i]!==y)return false
+  }
+  return true
+ }
+ for(const [xy,ends,faces] of pavingPlan.shapes){
+  const points=[];
+  for(let i=0;i<xy.length;i+=2)points.push([xy[i]*.01,xy[i+1]*.01]);
+  for(let i=0;i<faces.length;i+=3){
+   const a=points[faces[i]],b=points[faces[i+1]],c=points[faces[i+2]];
+   const x=(a[0]+b[0]+c[0])/3,z=(a[1]+b[1]+c[1])/3;
+   const style=detail(x,z),tone=tones[style],g=patch(x,z);
+   // The same world-space stone grid covers every face of a junction.
+   function fan(p){
+    if(p.length<3)return;
+    const start=g.style.length;
+    for(const [u,v] of p){
+     g.p.push(u,surfaceY(u,v)+.046,v);
+     g.uv.push(u,v,-1,0);
+     g.rgb.push(tone.r,tone.g,tone.b);g.style.push(style)
+    }
+    for(let k=2;k<p.length;k++)g.idx.push(start,start+k-1,start+k)
+   }
+   const poly=[a,b,c],[l,t,r,f]=bounds(poly);
+   if(levelPatch(l,t,r,f))fan(poly);else clipToGround(poly,fan)
+  }
+  let first=0;
+  for(const end of ends){
+   const ring=points.slice(first,end);first=end;
+   const n=ring.length;
+   let length=0;
+   const normal=ring.map(([x,z],i)=>{
+    const [u,v]=ring[(i+1)%n],d=hypot(u-x,v-z);
+    length+=d;return [(z-v)/d,(u-x)/d]
+   });
+   const inside=ring.map(([x,z],i)=>{
+    const [a,b]=normal[(i+n-1)%n],[c,d]=normal[i];
+    const k=.20/max(.92,1+a*c+b*d);
+    return [x+(a+c)*k,z+(b+d)*k]
+   });
+   const repeats=max(1,Math.round(length/.885)),scale=.885*repeats/length;
+   let s=0;
+   for(let i=0;i<n;i++){
+    const j=(i+1)%n,a=ring[i],b=ring[j],l=pathDistance(a,b);
+    const flat=levelPatch(...bounds([a,b,inside[i],inside[j]]));
+    const cells=flat?1:max(1,Math.ceil(l/2)),style=detail(...inside[i]),g=patch(...a);
+    const tone=tones[style];
+    const row=q=>[mix(a[0],b[0],q),mix(a[1],b[1],q),mix(inside[i][0],inside[j][0],q),mix(inside[i][1],inside[j][1],q),(s+l*q)*scale];
+    let prev=row(0);
+    for(let k=1;k<=cells;k++){
+     const next=row(k/cells);
+     const p=[prev,next].map(([x,z,u,v,t])=>[[x,z,t,0],[u,v,t,1]]);
+     const draw=poly=>{
+      if(poly.length<3)return;
+      const start=g.style.length;
+      for(const [x,z,t,v] of poly){
+       g.p.push(x,surfaceY(x,z)+.061-v*.006,z);g.rgb.push(tone.r,tone.g,tone.b);
+       g.uv.push(t,.004+.192*v,-2,v);g.style.push(style)
+      }
+      for(let m=2;m<poly.length;m++)g.idx.push(start,start+m,start+m-1)
+     };
+     const strip=[p[0][0],p[1][0],p[1][1],p[0][1]];
+     if(flat)draw(strip);
+     else clipToGround(strip,draw);
+     // Split the side skirt at every terrain grid and diagonal crossing.
+     const [x,z,t]=p[0][0],[u,v,T]=p[1][0],breaks=[0,1];
+     if(!flat)for(const [a,b] of [[x,u],[z,v],[x-z,u-v]])
+      for(let k=(floor(min(a,b)/step)+1)*step;k<max(a,b);k+=step)breaks.push((k-a)/(b-a));
+     breaks.sort((a,b)=>a-b);
+     for(let j=0;j<breaks.length;j++){
+      const q=breaks[j],A=mix(x,u,q),B=mix(z,v,q),y=surfaceY(A,B),m=g.style.length;
+      for(const h of [.061,-.074]){
+       g.p.push(A,y+h,B);g.rgb.push(tone.r*.65,tone.g*.65,tone.b*.65);
+       g.uv.push(mix(t,T,q),.06-h,-2,0);g.style.push(style)
+      }
+      if(j)g.idx.push(m-2,m-1,m,m,m-1,m+1)
+     }
+     prev=next
+    }
+    s+=l
+   }
+  }
+ }
+}
 function paveWalks(){
  const bins=new Map();
+ const merged=typeof pavingPlan!=='undefined'&&pavingPlan&&pavingPlan.signature===pavementInputs(false)[0];
+ if(merged)pavementGeometry(bins);
+ else console.warn('Paving outlines need rebuilding with tools/pave.py. Drawing individual paths.');
  for(const walk of promenades){
+  if(merged&&inGroundPlan(walk))continue;
   const {curve,id,w,col,style,upper,dy}=walk,half=w/2,tone=C(col);
   // Assign separate levels only to touching runs, including T junctions.
   const occupied=new Set();

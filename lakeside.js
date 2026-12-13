@@ -101,9 +101,27 @@ function beanHall(){
  const garden=plan.map(([u,v])=>[x+(u-x)*1.07,z+(v-z)*1.17]);
  shapeFloor(garden,1.03,0x80964a,grass);
  outline(garden,.28,1.36,1.22,0x9d8c75,paving);
- link([520,422],[542,404],6);
+ // The projecting walkway lands on a curved forecourt, not on the lawn.
+ link([520,422],[530.25,413.9],5.8,2.511,0xb7a886,paving);
+ avenue([[530.25,413.9],[536.14,408.91],[541.52,406.36],[545.18,406.59],[549.04,411.95]],5.88);
+ // A copper-coloured fan at the end of the short footbridge.
+ const fan=Array.from({length:40},(_,i)=>[530.25+3.04*cos(i*TAU/40),413.9+3.04*sin(i*TAU/40)]);
+ shapeFloor(fan,2.53,0xd9963d);
+ outline(fan.map(([x,z])=>[530.25+(x-530.25)*.57,413.9+(z-413.9)*.57]),2.532,.049,.009,0xa97030,metal);
+ outline(fan,2.497,.079,.084,0xd3a653,metal);
+ for(let i=0;i<20;i++){
+  const a=TAU*i/20;
+  bar([530.25+1.75*cos(a),2.536,413.9+1.75*sin(a)],[530.25+3.02*cos(a),2.536,413.9+3.02*sin(a)],.024,.016,bronze)
+ }
  const hole=u=>.657*sqrt(max(0,1-(max(0,abs(u)-16.35)/5.55)**2));
-;
+ // Recessed glazed eye follows the bend of the white shell.
+ const lens=(t,r,d)=>skin(13.22*r*cos(t),1.96+.28*r*sin(t),d);
+ skinGrid(88,12,(s,t)=>lens(TAU*s,t,.094),0x42545e,lakeGlass);
+ for(let k of [-1,1])seam(t=>lens(TAU*t,1+k*.034,.112),100,.104,k>0?porcelain:frameGrey);
+ for(let i=-6;i<=6;i++){
+  const k=i/7,extent=.28*sqrt(1-k*k);
+  seam(v=>skin(13.22*k,1.96+extent*(2*v-1),.117),10,.042,frameGrey)
+ }
  for(let side of [0,PI]){
   const cover=(f,v,d=0)=>{const u=mix(-L-R,L+R,f),h=hole(u);return skin(u,side+mix(h,PI-h,v),d)};
   skinGrid(190,42,cover,porcelain,metal);

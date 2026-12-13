@@ -14,12 +14,32 @@
 
 | 位置 | 沿途看点 |
 | --- | --- |
-| [湖岸弯道](https://mrmc-sqz.github.io/LianqiuLake/#garden-bend) | 沿铁轨走向跨线连廊，石板和路缘随弯道转向 |
+| [湖岸弯道](https://mrmc-sqz.github.io/LianqiuLake/#garden-bend) | 沿铁轨走向跨线连廊，沿湖步道和路缘顺着岸线转向 |
 | [临湖水榭](https://mrmc-sqz.github.io/LianqiuLake/#garden-pier) | 从 B 区木栈道走进挑檐下，隔湖望向贝壳厅。另一处水榭有圆形格窗 |
 | [水巷拱桥](https://mrmc-sqz.github.io/LianqiuLake/#garden-canal) | 跨过内河，走向水镇站的连廊 |
 | [溪上白桥](https://mrmc-sqz.github.io/LianqiuLake/#garden-creek) | 从 E 区石阶的上端穿过溪流，顺坡回到森林小镇 |
 | [林间小院](https://mrmc-sqz.github.io/LianqiuLake/#garden-grove) | 进弧形围合的木座小院，沿主路往南还有圆角三角形的低墙 |
 | [银色雕塑](https://mrmc-sqz.github.io/LianqiuLake/#garden-silver) | 在 F8 旁观察金属曲面，沿暖色步道走向水边 |
+| [红豆厅岸线](https://mrmc-sqz.github.io/LianqiuLake/#garden-bean) | G 区两条斜向步道经过红豆厅桥头。看弧形天窗和坡脚的低矮采光顶，向月亮桥方向走到木码头 |
+| [桥下栈道](https://mrmc-sqz.github.io/LianqiuLake/#garden-quay) | 从 C 区沿木平台和树池走到彩虹桥下，再顺着浅色步道进入 D 区 |
+| [椭圆小院](https://mrmc-sqz.github.io/LianqiuLake/#garden-oval) | 从 D 区北侧进入三座椭圆小楼之间，顺着内院走向[有绿化屋顶的弧形楼](assets/oval-court.jpg) |
+| [水上露台](https://mrmc-sqz.github.io/LianqiuLake/#garden-terrace) | 在 H 区临水楼外上第一段木梯，到平台后向右绕过楼角，沿另一面上到屋顶花园 |
+| [坡下双亭](https://mrmc-sqz.github.io/LianqiuLake/#garden-gate) | 在 A 区东入口穿过两座玻璃顶小亭，沿长阶上山 |
+| [玻璃花廊](https://mrmc-sqz.github.io/LianqiuLake/#garden-gallery) | 走过 A3 坡脚的两段玻璃廊，沿台阶登上临湖长廊 |
+
+![红豆厅岸线的步道路口、桥头与坡脚采光顶](assets/bean-walk.jpg)
+
+### 湖岸和轨道两侧
+
+[上海建筑设计研究院发布的分区航拍](https://www.archina.com/index.php/works/index/show/id/158031)用于辨认 A 区入口、D 区小楼的组合及其与园路的相对位置。[红豆厅实景](https://www.technoform.com/en/project/huawei-lianqiu-lake-rd-center-0)用于对照顶面开窗、桥头、沿岸步道和近岸码头。模型中的路口与周围步道共用铺面，外侧路缘顺着草坪边界转弯。
+
+![从 C 区木栈道望向彩虹桥和沿湖轨道](assets/rail-quay.jpg)
+
+[盛裕集团的桥区近景](https://www.sjgroup.com/projects/huawei-qingpu-lianqiu-lake-rd-centre/)和[《上海日报》报道中的全园鸟瞰](https://www.citynewsservice.cn/articles/shanghaidaily/in-focus/huawei-expansion-a-pebble-in-a-quiet-pond-creates-big-economic-ripples-4m3rx83m)帮助确定桥下木平台、树池、石路、草坪轨道的前后次序，以及 H 区临水楼与岸线之间的水隙。沿楼角和桥头对齐后，在模型里补出连接短桥、退台、外梯和屋顶绿化。
+
+![H 区独立临水楼及外梯](assets/water-terrace.jpg)
+
+这些小景名称是漫游定位用的简称。航拍可见的轮廓和道路是定位依据，具体尺寸、树池数量、遮挡处的楼梯路线及码头位置按场景比例推定。可步行的范围包含外廊、栈道和露台，办公楼内没有开放。
 
 ![从水镇栈道看临湖水榭和对岸的贝壳厅](assets/waterside-pier.jpg)
 
@@ -29,9 +49,9 @@
 
 ## 渲染与性能
 
-步道在弯角处用相切的圆弧过渡，沿坡面按地形三角形裁切。固定的屋瓦、栏杆和窗框合并绘制，按视角排除画面外的整组物体。细小圆柱和球体在远处按投影误差简化，靠近时恢复细节。支持 WebGL 2 的浏览器会检测湖面是否可见。视角静止且看不到水面时，间歇复查倒影，转动视角后恢复实时绘制。分辨率、抗锯齿、阴影贴图及倒影尺寸保持不变。
+地面步道的弯道采用相切圆弧。相交的路面在开发时先合并，运行时沿地形裁切，在实际外缘加上路缘石和侧壁。等高段只保留必要的面。架空连廊、桥下道路和木平台各有独立标高。铺砖在路口连续排列，距离拉远后细缝逐渐淡出。固定的屋瓦、栏杆和窗框合并绘制，按视角排除画面外的整组物体。细小圆柱和球体在远处按投影误差简化，靠近时恢复细节。支持 WebGL 2 的浏览器会检测湖面是否可见。视角静止且看不到水面时，间歇复查倒影，转动视角后恢复实时绘制。分辨率、抗锯齿、阴影贴图及倒影尺寸保持不变。
 
-在同一台电脑上用 Chrome 无头模式、1024 × 576 视口、62° 视场角比较 `227eaf7` 与本版。湖面、水巷、F 区广场、沿湖弯道、A 区和 E 区六段移动镜头各跑两轮，每段预热 14 帧，再采样 48 帧。平均帧间隔从 12.1 毫秒降到 8.7 毫秒，含倒影的绘制调用减少约 27%，提交的三角形减少约 16%。A、E 两段的帧间隔均在 6 毫秒左右。实际速度会随设备、窗口大小和刷新率变化。
+在同一台电脑上用 Chrome 无头模式、1024 × 576 视口、62° 视场角比较 `227eaf7` 与 `724868c`（上次渲染优化的版本）。湖面、水巷、F 区广场、沿湖弯道、A 区和 E 区六段移动镜头各跑两轮，每段预热 14 帧，再采样 48 帧。平均帧间隔从 12.1 毫秒降到 8.7 毫秒，含倒影的绘制调用减少约 27%，提交的三角形减少约 16%。A、E 两段的帧间隔均在 6 毫秒左右。实际速度会随设备、窗口大小和刷新率变化。
 
 ## 从列车看园区
 
@@ -133,7 +153,8 @@
 
 - `layout.js` 保存建筑轮廓、岸线、主路与轨道布点。
 - `terrain.js` 根据岸线、轨道和分区建立地形网格，计算楼宇基座、贴坡铺装和楼梯高度。
-- `paths.js` 按弧长铺设石板路和木栈道，`courtyards.js` 构建小型园林建筑、步桥和雕塑。
+- `paths.js` 生成铺装、路缘和木栈道。`pavement.js` 存放已合并的地面路网。
+- `lakefront.js` 构建临水退台、桥下木平台、码头、椭圆院落、双亭和花廊。`courtyards.js` 构建园林建筑、步桥和雕塑。
 - `grounds.js` 与 `bridges.js` 负责岸线、道路、桥梁和可行走表面。
 - `architecture.js`、`lakeside.js`、`town.js` 分别构建楼群、两座曲面展厅和水镇。
 - `westCourt.js` 建造 F 区楼群、广场、草坡与站房两翼。
@@ -143,6 +164,19 @@
 - `engine.js`、`atmosphere.js` 负责几何批处理、材质、光照、云层与湖面反射。
 - `game.js`、`interface.js` 负责视角、移动、音效、地图和交互。
 - `assets` 存放预览截图，`vendor` 包含 Three.js r160 和 [MIT 许可证](vendor/LICENSE)。
+
+## 修改与检查路网
+
+以下命令供修改模型时使用。仅游览可直接打开 HTML。
+
+开发时需安装 Chrome 和 Python，以及 Python 包 Playwright、Shapely 2.1 或更高版本。在仓库根目录运行下列命令。
+
+```sh
+python tools/pave.py
+python tools/check_walks.py
+```
+
+第一条命令在离线浏览器中提取实际道路，合并地面铺装并更新 `pavement.js`。第二条命令按约 14 厘米间距采样 17 条步行路线，检查碰撞、台阶和露台往返高度。七段石路还会逐点检查踩到的是否为铺装。也可传入已发布的站点网址检查线上版本。
 
 ## GitHub Pages
 

@@ -61,10 +61,15 @@ function bridge(name,pts,width,height,edge,raised=false){
 for(const [a,b] of [[257,487],[557,757]]){
  const row=spine.filter(([,z])=>z>=a&&z<=b);
  const side=s=>row.map(([x,z])=>[x+s*(z>425&&z<580?16:13.65),z]);
- const p=side(-1).concat(side(1).reverse());
+ const east=side(1);
+ if(a===557){
+  // Stop the grass at the diagonal timber quay under the south arch.
+  east[0]=[800,557];east[1]=[806,562];east[2]=[811,567];east[3]=[815,572]
+ }
+ const p=side(-1).concat(east.reverse());
  infill.push(p);shapeFloor(p,2.395,0x82994e,grass);
  const z=a<400?b:a,x=row.find(k=>k[1]===z)[0];
- bar([x-16,1,z],[x+16,1,z],.52,2.8,0xae997b,paving)
+ bar([x-16,1,z],[a===557?800:x+16,1,z],.52,2.8,0xae997b,paving)
 }
 function moonCrossing(){
  const x=620,c=506,r=22.8;

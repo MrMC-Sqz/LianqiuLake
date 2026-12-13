@@ -75,20 +75,25 @@ function hillAt(x,z){
  if(z>442&&z<482&&x>1012&&x<1195)return max(bankHeight(x,z,lakeBanks[0]),bankHeight(x,z,lakeBanks[1]));
  return surfaceY(x,z)
 }
-const gardenDecks=[];
-function gardenFloor(x,z){
+const gardenDecks=[],clearBeds=[];
+function gardenFloor(x,z,eye){
  for(const d of gardenDecks){
-  if(x>=d.l&&x<=d.r&&z>=d.b&&z<=d.f)return d.height(x,z)
+  if(x>=d.l&&x<=d.r&&z>=d.b&&z<=d.f){
+   const h=d.height(x,z,eye);
+   if(h!==undefined)return h
+  }
  }
 }
 function gardenDeck(x,z,w,d,height){
  gardenDecks.push({l:x-w/2,r:x+w/2,b:z-d/2,f:z+d/2,height})
 }
 function gardenClear(x,z,margin=0){
- return hypot(x-322.75,z-386.36)<3.9+margin||gardenDecks.some(d=>x>=d.l-margin&&x<=d.r+margin&&z>=d.b-margin&&z<=d.f+margin)
+ return clearBeds.some(([u,v,w,d])=>abs(x-u)<w+margin&&abs(z-v)<d+margin)||
+  hypot(x-322.75,z-386.36)<3.9+margin||
+  gardenDecks.some(d=>x>=d.l-margin&&x<=d.r+margin&&z>=d.b-margin&&z<=d.f+margin)
 }
 function floorAt(x,z,eye=0){
- const garden=gardenFloor(x,z);if(garden!==undefined)return garden;
+ const garden=gardenFloor(x,z,eye);if(garden!==undefined)return garden;
  const station=stationFloor(x,z,eye);
  if(station!==undefined)return station;
  if(z>432&&z<434.04&&((x>=1051&&x<=1079)||(x>=1163&&x<=1190)))return surfaceY(x,432)+.12;
@@ -242,8 +247,8 @@ function grounds(){
  avenue(Array.from({length:65},(_,i)=>[1051+16*cos(i*TAU/64),410+7*sin(i*TAU/64)]),5.5,0xe5ba95,.064,true);
  path([1048,410],[1055,410],6,0x718342,grass,hillY+.09);
  // Service wing and winding garden paths in the south-east corner.
- const loop=[[1334,721],[1358,701],[1380,701],[1401,686],[1418,694],[1445,684],[1453,659],[1439,646],[1419,659],[1415,678],[1401,686]];
+ const loop=[[1330.21,727],[1330.21,721.59],[1331.47,718.05],[1333.68,716.75],[1339.19,715.65],[1345.94,711.41],[1358,701],[1380,701],[1401,686],[1418,694],[1445,684],[1453,659],[1439,646],[1419,659],[1415,678],[1401,686]];
  avenue(loop,2.1,0xc5ba92);
  path([1460,633],[1456,727],4.4);
- path([1317,727],[1462,727],4.4)
+ avenue([[1303.28,725.62],[1309.82,726.84],[1317,727],[1462,727]],4.4)
 }

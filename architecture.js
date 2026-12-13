@@ -391,15 +391,6 @@ function waterfront(){
    ball(x,y+27.29,z,.37,.48,.37,gilt,metal)
   }
  }
- // Sloping glass lanterns mark the academic courtyard.
- for(let [x,z,r] of [[663,629,7.3],[679,631,7.5],[670,646,6.8],[701,653,5.5]]){
-  let hex=Array.from({length:8},(_,i)=>[x+cos(i*PI/4)*r,z+sin(i*PI/4)*r]);
-  facade('lantern',hex,bayY,2,'m');
-  for(let i=0;i<8;i++){
-   const [a,b]=hex[i],[c,d]=hex[(i+1)%8];
-   surface([a,bayY+8.33,b,c,bayY+8.33,d,x,bayY+10.6,z],[0,1,2],i%2?0xe8d3a7:0x7191a6,metal)
-  }
- }
  // Roof gardens and inset lanterns vary with the length and orientation of each wing.
  for(let [id,p] of Object.entries(plots)){
   if(id[0]==='A'||id[0]==='F'||['B2','B13','D5','H3','F8','G24','H6','G15','B15','G2','F3','H7','G8','G18','D8','C4','C2','B10','B7','D11'].includes(id)||roofColors[id])continue;
@@ -447,35 +438,6 @@ function eastCourt(){
 }
 eastCourt();
 
-// Sloped terraces, projecting white balconies and the two-storey glass pavilion at H3.
-function riverHouse(){
- const x=858.6,z=543.9,a=-.703;
- const at=(u,y,v)=>[x+u*cos(a)+v*sin(a),y,z-u*sin(a)+v*cos(a)];
- const slab=(u,y,v,W,H,D,color,mat)=>box(...at(u,y,v),W,H,D,color,mat,a);
- const plan=rectPoly(x,z,34.6,9.27,a);
- footprints.push({poly:plan,col:'#e9d3ad'});polyBlock(plan,0,10.7);
- slab(0,1.2,0,35.6,2.41,10,0x988f7f,paving);
- slab(0,6.4,-.9,30.8,7.6,6.82,0x4b6d79,lakeGlass);
- slab(.48,6.29,1,7.7,7.64,4.94,0x9b503d,masonry);
- slab(0,2.44,.45,36,.44,10.79,ivory);
- slab(-4.6,6.24,-.24,23.84,.41,9.84,ivory);
- slab(6.75,10.19,0,19.51,.39,9.99,ivory);
- slab(-8.75,10.19,-.61,11.52,.38,8.05,ivory);
- for(let i=-14;i<=14;i++)if(abs(i)>4)slab(i,6.41,2.56,.057,7.57,.114,iron);
- for(let j=0;j<20;j++){
-  const q=-7.72-j*.45,h=2.68+j*.181;
-  slab(q,h,4.41,.46,.32,2.04,0xd0c29b,paving)
- }
- bar(at(-7.72,2.81,5.46),at(-16.4,6.35,5.46),.29,.58,ivory);
- bar(at(-7.72,3.88,5.46),at(-16.4,7.42,5.46),.061,.061,iron);
- for(let j=0;j<9;j++)slab(-7.79-j*1.07,3.34+j*.432,5.46,.058,1.09,.058,iron);
- for(const u of [-12.1,2.2,8.5,13.35]){
-  cyl(...at(u,11.45,2),.044,2.26,bronze);
-  skinGrid(10,1,(f,k)=>at(u+1.91*k*cos(TAU*f),12.87-.51*k,2+1.91*k*sin(TAU*f)),ivory);
-  cyl(...at(u,10.93,2),.68,.087,bronze)
- }
- for(let h of [2.58,6.41,10.39])slab(0,h,3.95,30,.058,.07,cream,trimLight);
-}
 // The D7 entrance faces the western island. A planted rise wraps a glazed barrel vault.
 function gardenVault(){
  const x=485,z=583,a=.797,w=21.4;
@@ -525,7 +487,7 @@ function forestHall(){
   hip(x,z,3.43,3.43,18.8,1.33,0x36414d,-.15)
  }
 }
-riverHouse();gardenVault();forestHall();
+gardenVault();forestHall();
 
 
 // Three separate ranges enclose the garden east of the canal.
