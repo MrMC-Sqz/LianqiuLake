@@ -178,16 +178,17 @@ function warmGlow(billboard){
 }
 warmGlow(true);warmGlow(false);
 
-// A court with a triangular reflecting pool, cypress rows and terraced planting.
+// An upper court with an inset lawn, a reflecting pool and blossom trees.
 function terraceGarden(){
  const y=summitY;
- for(let x of [1103,1136]){
-  for(let z of [375,382,389,396,403]){
+ for(let u of [1103,1136]){
+  for(let v of [375,382,389,396,403]){
+   const [x,z]=summitPoint(u,v);
    cyl(x,y+.23,z,.91,.56,0x988c76);
-   plantModel('blossom',x,y+.45,z,4.1+.34*sin(z),.93,x+z,1)
+   plantModel('blossom',x,y+.45,z,4.1+.34*sin(v),.93,u+v,1)
   }
  }
- for(let [x,z,w,d] of [[1051,410,9,2.6],[1189,422,30,3],[1007,400,15,2],[1121,337,31,2],[1035,335,35,1.5]]){
+ for(let [x,z,w,d] of [[1051,410,9,2.6],[1189,422,30,3],[1007,400,15,2]]){
   for(let i=-w*.46;i<w*.47;i+=1.67){
    const h=hillAt(x+i,z);box(x+i,h+.23,z,1.73,1.17,d,0x50682d,grass);
    stamp(crown,leaves,0x7a942e,x+i,h+.92,z,1.25,.56,d*.58)
@@ -209,22 +210,34 @@ function terraceGarden(){
    plantModel('blossom',X,y+.96,z,3.32+.24*cos(X),.845,X+z,.96)
   }
  }
+ localFrame=courtFrames.A2;
  for(let x of [1110.6,1128.4])for(let z of [393.5,402.5]){
   cyl(x,y+.26,z,.86,.4,ivory);cyl(x,y+.72,z,.16,.76,bronze);
   ball(x,y+1.26,z,.36,.36,.36,cream,lightMat)
  }
  const tr=[[1119.5,373],[1129,388],[1110,388]];
- shapeFloor(tr,y+.19,0x3b7384,glass);outline(tr,y+.2,.46,.29,ivory);
+ shapeFloor(tr,y+.19,0x779748,grass);outline(tr,y+.2,.46,.29,ivory);
+ localFrame=null;
  for(let x of [1072,1167]){
   for(let z of [302,322,378,392,405])if(!obstructed(x,hillAt(x,z)+2,z,2.7))tree(x,z,6.5,pick(foliage))
  }
  for(const [x,z] of [[1004,346],[1031,302],[1102,306],[1146,325],[1059,372],[1206,350],[1188,364],[1054,410],[1048,410],[1024,403],[994,345]]){
   if(!obstructed(x,hillAt(x,z)+2,z,1.81))tree(x,z,rnd(5,8.5))
  }
+ // Small blossom groups mark the ends of the upper walk. Keep the lawn
+ // below the pool clear so the lake stays visible from the stairs.
+ for(const [u,v,count,step] of [[1011,312,6,8.3],[1028,344,4,8.2],[1006,372,3,8.1],
+  [1076,339,6,7.35],[1173,387,3,6.6],[1225,371,4,7.4],[991,298,5,7.8]]){
+  for(let k=0;k<count;k++){
+   const x=u+1.63*cos(k*1.81+v),z=v+k*step;
+   if(abs(z-338)<5||obstructed(x,hillAt(x,z)+2,z,2.4)||onWalk(x,z,1.5))continue;
+   tree(x,z,6.52+1.06*sin(x),k%3?0xe4b9b0:0x88a349,false,k%3?'blossom':'laurel')
+  }
+ }
  // Border trees along the retaining wall and the covered waterside approach.
  for(let i=0;i<174;i++){
   const x=rnd(956,1245),z=rnd(278,436);
-  if(contains(terrace,x,z)||!landHere(x,z)||nearTrack(x,z,4.55)||flights.some(f=>distToSegment(x,z,f.point(0),f.point(f.len))<6)||obstructed(x,hillAt(x,z)+1.8,z,2.25))continue;
+  if((contains(terrace,x,z)&&x>1000&&x<1205&&z<413)||!landHere(x,z)||nearTrack(x,z,4.55)||flights.some(f=>distToSegment(x,z,f.point(0),f.point(f.len))<6)||obstructed(x,hillAt(x,z)+1.8,z,2.25))continue;
   if(z>=345&&z<=370||streets.some(([a,b,w])=>distToSegment(x,z,a,b)<w*.5+1))continue;
   tree(x,z,rnd(5.9,11.5),pick(foliage.slice(0,8)))
  }
@@ -241,6 +254,21 @@ function terraceGarden(){
  }
 }
 terraceGarden();
+
+// The west end of C is a round green, with the axes of the flanking
+// buildings converging on it. Keep the grass centre free of street trees.
+function roundGreen(){
+ const x=852.2,z=663.4;
+ const at=(a,r)=>[x+r*cos(a),z+r*sin(a)];
+ for(let i=0;i<48;i++){
+  const a=TAU*i/48,b=TAU*(i+1)/48;
+  gradePatch([at(a,8.2),at(a,9.21),at(b,9.21),at(b,8.2)],0xe0cfb0,paving,.091);
+  if(i%3)continue;
+  const [u,v]=at(a,7.85);
+  shrub(u,v,.38+.08*sin(a*3),0x759338)
+ }
+}
+roundGreen();
 
 // Mounds of sedge at the toe of a bank. Each blade bends and narrows
 // to a point. One instanced patch supplies many different sizes of tussock.

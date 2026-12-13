@@ -34,9 +34,9 @@ function nearTrack(x,z,r){
 
 // The published planning levels use a different datum from our lake plane.
 // Keep the 4.5 m bank at local 2.4. A typical bay court sits 6.5 above that,
-// the forest hill rises by 12, and the high court rises another 7.5 above it.
+// the forest hill rises by 12, and the flower court is ~20 above the lake.
 // Shore and rail constraints are resolved before any ground mesh or path is made.
-const bayY=ground+6.5,forestY=ground+12,summitY=ground+19.5;
+const bayY=ground+6.5,forestY=ground+12,summitY=20;
 const terrainGrid={x:88,z:246,step:2,w:751,h:261};
 const grade=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const ramp=(a,b,t)=>grade((t-a)/(b-a));
@@ -79,6 +79,7 @@ const flights=[
  [216,564,0,1,42,4.3,ground+.36,forestY-.8,5,12],
  [1187,426.6,-1,0,20,3.48,4.83,hillY,4,14],
  [635.32,476,0,-1,22,4.04,ground,bayY,3,13],
+ [230,582,0,1,24,3.22,ground+1.08,forestY-.8,4,14],
  ...[1106,1119.5,1133].map(x=>[x,418,0,-1,14,x===1119.5?5.2:3.4,hillY,summitY,3,13])
 ].map(([x,z,dx,dz,len,w,lo,hi,runs,n])=>{
  const part=len/runs,landing=part*.137,tread=(part-landing)/n;
@@ -131,22 +132,26 @@ function plazaRise(x){
  return h
 }
 
-// Limit grade near ordinary paths only. The two shoulders of a railway cut
-// can be steeper than a path. Paved landings and the F stairs have their own
-// profiles. Two directional sweeps propagate the low rail and shore levels.
-function softenNorthWalks(ids){
+// Constrain the approaches before meshing. Lake, rail and valley levels
+// propagate along the paths, with steeper shoulders away from the pavement.
+function gradeWalks(ids){
  const {w,h,step,x:X,z:Z}=terrainGrid, H=gridHeights;
- const north=avenues.filter(p=>p.some(([x,z])=>x<918&&z<536));
- for(const [a,b] of squarePaths)north.push([a,b]);
- const ways=distanceGrid(north,12);
+ const paths=avenues.slice();
+ for(const [a,b] of squarePaths)paths.push([a,b]);
+ paths.push(goldApproach,vaultApproach,...townGrades,...rearGarden,[[216,556],[216,615]]);
+ const ways=distanceGrid(paths,12);
+ const slope={A:.095,B:.10,C:.096,D:.101,E:.119,F:.109,G:.113,H:.092};
  const limit=new Float32Array(w*h),cells=[];
  for(let v=1;v<h-1;v++)for(let u=1;u<w-1;u++){
   const i=v*w+u,k=contours[ids[i]-1];
-  if(k!=='F'&&k!=='G')continue;
+  if(!k)continue;
   const x=X+step*u,z=Z+step*v;
   // The station walls carry the cut behind the platforms.
   if(k==='F'&&x<=170&&z>=380&&z<=402)continue;
-  limit[i]=step*mix(.118,.32,ramp(3.1,11,ways[i]));
+  // Leave the upper court, stair retaining walls and gallery cut intact.
+  if(k==='A'&&x>=995&&x<=1203&&z>=295&&z<=432&&x-z<864)continue;
+
+  limit[i]=step*mix(slope[k],k==='A'?.62:.34,ramp(3.6,11,ways[i]));
   cells.push(i)
  }
  for(let pass=0;pass<4;pass++){
@@ -200,22 +205,23 @@ function buildHeightField(){
    rise*=ramp(532,503,z)+ramp(503,532,z)*ramp(865,902,x)
   }else if(k==='E'){
    // Two falling shoulders flank the forest station and the low sawtooth hall.
-   rise=(6.5+5.5*ridge(x,z,212,664,144,114)+2.45*ridge(x,z,307,699,72,56))
-       *fade(x,97,156,343,398)*fade(z,532,606,712,760);
-   rise*=1-fade(x,256,272,351,370)*ramp(674,655,z)
+   rise=(5.35+7.15*ridge(x,z,179,687,154,120)+2.25*ridge(x,z,214,615,69,64))
+       *fade(x,96,155,328,397)*fade(z,532,608,711,764);
+   rise*=1-.82*fade(x,254,277,352,375)*ramp(693,609,z)
   }else if(k==='B'){
    // Leave the islands and canal lane at the low datum. A second artificial
    // hillside covers the long service building at the back of the town.
-   if(x<1232&&z<643)continue;
+   if(x<1215&&z<639)continue;
    const rear=ridge(x,z,1406,670,106,71);
    rise=(bay+7.8*rear)*fade(x,1117,1179,1448,1525)*fade(z,454,510,696,743);
    rise*=ramp(4,44,min(x-1117,897-x+z));
+   rise*=max(ramp(1215,1282,x),ramp(639,705,z));
    if(z>710&&x>1320)rise*=ramp(721,708,z)
   }else if(k==='A'){
    // A high centre falls on all sides. The south court descends to the
    // separate station roof. The vertical cut at the track is retained below.
-   const side=fade(x,950,1007,1194,1252);
-   const north=ramp(261,321,z);
+   const side=fade(x,960,1007,1194,1248);
+   const north=ramp(267,316,z);
    // Five metre landings are left at the foot of the stair by the parterre.
    const level=mix(summitY-ground,hillY-ground,clamp((z-404)/14,0,1));
    rise=side*north*level*ramp(438,399,z);
@@ -269,7 +275,51 @@ function buildHeightField(){
   }
   gridHeights[i]=rise<.006?0:rise
  }
- softenNorthWalks(ids);
+ gradeWalks(ids);
+ // High and low routes pass very close in plan. A retaining shoulder and
+ // the actual flight profiles separate them instead of smoothing across them.
+ for(let z=278;z<=432;z+=step)for(let x=948;x<=1256;x+=step){
+  const i=(z-Z)/step*w+(x-X)/step;
+  if(contours[ids[i]-1]!=='A')continue;
+  const court=fade(x,985,1007,1195,1223)*fade(z,281,308,401,423)*ramp(884,857,x-z);
+  let h=gridHeights[i];
+  if(z<=404)h=max(h,court*(summitY-ground));
+  if(z>=402&&z<=420&&x>=1074&&x<=1166){
+   const bench=mix(summitY,hillY,clamp((z-406)/12,0,1));
+   h=mix(h,bench-ground,fade(x,1074,1088,1157,1166));
+   const ledge=fade(x,1136,1154,1161,1168)*ramp(418,410,z);
+   h=mix(h,summitY-ground,ledge)
+  }
+  for(const f of [flights[0],flights[1],flights[3]]){
+   const s=(x-f.x)*f.dx,weight=ramp(f.w*.5+9,f.w*.5,abs(z-f.z))*fade(s,-5,0,f.len,f.len+3);
+   if(weight>0)h=mix(h,f.profile(s)-ground,weight)
+  }
+  if(x>=1187&&x<=1232&&z>=406&&z<=432){
+   const gallery=2.43*clamp((1226-x)/36,0,1)+max(424-z,0)*.098;
+   const back=mix(420,406,ramp(1205,1218,x));
+   h=mix(h,gallery,fade(z,back,424,428,434)*ramp(1232,1216,x))
+  }
+  gridHeights[i]=h
+ }
+ // The upper stream and the white bridge land on one shelf. The two
+ // stepped paths rise independently, with a rolling meadow behind them.
+ for(let z=554;z<=684;z+=step)for(let x=164;x<=273;x+=step){
+  const i=(z-Z)/step*w+(x-X)/step;
+  if(contours[ids[i]-1]!=='E')continue;
+  const west=flights[2],east=flights[5];
+  const verge=fade(x,200,212,232,244)*ramp(554,563,z);
+  const lo=mix(west.profile(z-west.z),east.profile(z-east.z),ramp(225,229,x));
+  const pool=.48*fade(x,218,221,226,229)*fade(z,562,568,596,605);
+  const shelf=west.hi-ground;
+  const apron=shelf-.094*hypot(max(0,207-x,x-230),max(0,z-612));
+  const roll=apron*fade(x,157,202,230,259)*ramp(578,605,z);
+  const h=max(gridHeights[i],roll);
+  const landing=.36+.084*max(210-x,0);
+  const head=mix(h,lo-ground-pool,verge*ramp(618,608,z));
+  const field=mix(head,landing,fade(x,183,202,210,215)*fade(z,550,561,568,576));
+  // Reapply the rail cut after shaping the new eastern stair shoulder.
+  gridHeights[i]=field*ramp(4.75,15.5,rail[i])
+ }
  // Fix the podiums to the landing levels after limiting the approaches.
  for(let z=330;z<=478;z+=step)for(let x=154;x<=696;x+=step){
   const i=(z-Z)/step*w+(x-X)/step;
@@ -399,7 +449,7 @@ function buildFlights(){
  for(const {x,z,len,w,part,tread,n,runs,profile,point,dx} of flights){
   const pt=(k,d,dy)=>{const [X,Z]=point(k,d);return [X,profile(k)+dy,Z]};
   const rotation=dx?PI/2:0;
-  const forest=x===216;
+  const forest=x===216||x===230;
   const hue=forest?0xb59876:0xeadac0;
   for(let j=0;j<runs;j++){
    const u=part*j,v=u+tread*n,end=u+part;
@@ -438,8 +488,7 @@ function buildFlights(){
  // Landing between the three flights and the upper reflecting pool.
  path([1098,405],[1141,405],2.08,0xe7d9bf,paving,2.473);
  path([1092,418.4],[1146,418.4],1.3,0xe7d9bf,paving,2.471);
- path([1106,395],[1106,405],2.32,ivory,paving,2.477);
- path([1133,395],[1133,405],2.32,ivory,paving,2.477)
+ for(let x of [1106,1119.5,1133])path(summitPoint(x,408.4),[x,405],2.53,ivory,paving,2.477)
 }
 buildFlights();
 

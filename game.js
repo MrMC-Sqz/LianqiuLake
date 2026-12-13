@@ -397,7 +397,7 @@ window.addEventListener('resize',resize);resize();
 // A shared ride link starts the lead set at a particular platform. Keep
 // the second one half a circuit away, with its own next stop and dwell.
 function followStationLink(){
- const shore={'#shell':3,'#bean':17,'#white':24,'#fg':25,'#moon':0,'#town':7,'#lane':15}[location.hash.toLowerCase()];
+ const shore={'#shell':3,'#bean':17,'#white':24,'#fg':25,'#moon':0,'#town':7,'#lane':15,'#hill':6,'#forest':10,'#crescent':9,'#axis':8,'#bay':13,'#city':12,'#square':11,'#clock':16}[location.hash.toLowerCase()];
  if(shore!==undefined){
   $('manual').close();$('guide').close();go(shore);daylight(0);return true
  }

@@ -136,6 +136,16 @@ function islandLoggia(){
   path([[s*22.3,-8.6],[s*24.91,-6],[s*25.88,2.7],[s*24.75,7.4],[s*24.73,21.04],[s*22.21,24.44],[s*16.41,25.61],[0,25.61]],2.34)
  }
  const gate=courtPlan(0,25.61);
+ // A flush stone compass between the gate and the island portico.
+ const disc=(r,y,tone,mat=paving)=>gradePatch(Array.from({length:48},(_,k)=>
+  [gate[0]+r*cos(k*TAU/48),gate[1]+r*sin(k*TAU/48)]),tone,mat,y);
+ disc(5.47,.098,0xbdb29c);disc(5.22,.116,0xede2cc);disc(4.4,.132,0xac9474);
+ disc(4.17,.147,0xded3bd);disc(1.62,.16,bronze,metal);disc(1.4,.18,0xf7e4b3);
+ for(let k=0;k<12;k++){
+  const a=k*PI/6-courtAngle;
+  const p=(r,t)=>[gate[0]+r*cos(a+t),gate[1]+r*sin(a+t)];
+  gradePatch([p(1.65,-.111),p(k%3?3.08:4.11,0),p(1.65,.111)],0x9d8062,paving,.157)
+ }
  avenue([courtPlan(0,21.04),gate,[417.2,568.6],[422.5,572.3],[427.59,575.15],[431.4,578.12]],3.84);
  // Paving for the two porticoes and the approach to the lawn.
  for(const u of [-11.345,11.345])path([[u,-9],[u,-14.4]],2.23);

@@ -2,11 +2,11 @@
 // Plan-driven facades. Each edge has its own length, exterior normal and bay rhythm.
 const stone=[0xe0c59f,0xeadbc4,0xd2b292,0xf1e6d4], brick=[0xbc6349,0xa05039,0x954934,0x9f5c49];
 const levels={
- A:[0,2,6,3,4,3,4,3,5,4],B:[0,4,4,4,4,3,3,5,7,4,6,6,5,2,3,3],
- C:[0,5,6,4,5,7,4],D:[0,5,5,6,6,6,6,2,4,4,4,6,5,3,4],
- E:[0,3,3,4,4,4,4,4,3,2,3,4,3],F:[0,3,3,3,4,3,3,3,2,4,4,4,3,4,3],
- G:[0,4,4,5,6,5,3,6,5,6,6,5,6,7,6,3,5,5,5,4,3,5,4,5,2,4],
- H:[0,7,6,2,5,5,2,7]
+ A:[0,2,7,3,4,1,4,3,4,4],B:[0,4,3,4,5,3,3,5,6,4,6,6,5,2,3,3],
+ C:[0,5,6,4,5,7,4],D:[0,5,5,6,6,6,6,2,4,5,4,6,5,3,4],
+ E:[0,3,3,4,4,4,4,4,3,2,4,3,3],F:[0,3,3,3,4,3,3,3,2,4,4,4,3,4,3],
+ G:[0,4,4,5,6,5,3,6,5,6,6,5,6,7,6,3,5,4,5,4,4,5,4,5,2,4],
+ H:[0,7,6,2,5,4,2,7]
 };
 const skin={
  A:' ppppppppp',B:' papbrpbrbabpppb',C:' bpbpbr',D:' pbbapabpbpbbpp',
@@ -28,8 +28,23 @@ function hip(x,z,w,d,y,h,tone,rot=0){
  surface(verts,[0,4,1,1,4,5,1,5,2,2,5,3,3,5,4,3,4,0],tone);
  if(ridge>0)bar(point(-ridge,y+h,0),point(ridge,y+h,0),.32,.28,tone)
 }
+// Heights in the game use a lake zero. The published A9 height has no
+// section datum, so assume the lower bank as the reference, including cap.
+const clockApex=ground+77.5,clockCap=5.025;
+const floorBands={A:4.12,B:3.91,C:4.12,D:4.16,E:3.88,F:4.04,G:4.08,H:4.1};
+const specialBands={A5:6.35,A9:4.49,D6:4.22,D9:4.23,E10:4.32,F3:4.34,G19:4.35,G20:4.38,H5:4.28};
+function storey(id){return specialBands[id]||floorBands[id[0]]||3.95}
 function facade(id,poly,base,count,kind,tower=false){
- const [l,t,r,b]=bounds(poly),h=3.95*count,top=base+h;
+ const [l,t,r,b]=bounds(poly);
+ const top=id==='A9'&&tower?clockApex-clockCap:base+storey(id)*count;
+ const h=top-base,pitch=h/count;
+ // Colliders, the mini-map, and foundation sampling are in world space.
+ const site=([x,z])=>{
+  if(!localFrame)return [x,z];
+  const p=V(x,0,z).applyMatrix4(localFrame);
+  return [p.x,p.z]
+ };
+ const plan=poly.map(site);
  const arc=(kind==='a'&&id!=='D6')||['B1','D5','F1'].includes(id),horizontal=kind==='r'||id==='G2'||id==='G22',warm=kind==='b',classic=kind==='p'||arc;
  const localColor={G19:0xb58651,G22:0x715735,F2:0xa55942,F3:0x964a3c,F4:0xac5039,F5:0x864632,F6:0x994f3e,F7:0xd9c8ae,F9:0xd9cabb,F10:0xf3e8d8,F11:0xaa5748,F12:0xe0cfb5,F13:0xece9de,F14:0xe1d6c3,G1:0xc36c36,G25:0xecd7ba,G2:0x5b5143,G15:0xf4edef,D5:0xd99546,D6:0xad683f,H4:0xb76743,B1:0xeccfaa,C5:0xa65939};
  const wall=localColor[id]|| (warm?pick(brick):horizontal?0x675343:classic?pick(stone):0x695e52);
@@ -38,8 +53,8 @@ function facade(id,poly,base,count,kind,tower=false){
  const glazing=pick([0x36617a,0x384858,0x345065,0x396577]);
  const cap=roofColors[id];
  const deepPiers=['G25','C2','F13','F7','F11','F9','F10','H1','B1','A9','C5','D6'].includes(id);
- polyBlock(poly,(tower?base:ground)-.52,top+1.02);
- if(!tower)footprints.push({poly,col:warm?'#c58361':horizontal?'#9e8b78':classic?'#e2d2b3':'#97a8ac'});
+ polyBlock(plan,(tower?base:ground)-.52,id==='A9'&&tower?clockApex:top+1.02);
+ if(!tower)footprints.push({poly:plan,col:warm?'#c58361':horizontal?'#9e8b78':classic?'#e2d2b3':'#97a8ac'});
  shapeFloor(poly,top+.04,cap||pick([0x909f6a,0x90a266,0xb5ada1,0xc0b3a1]),cap?solid:grass);
  let longest=0,door;
  for(let i=0;i<poly.length;i++){
@@ -58,7 +73,7 @@ function facade(id,poly,base,count,kind,tower=false){
    line(base-.18,.19,.36,.76,trim);
    const bays=max(1,Math.round(len/4.35)),stride=len/bays;
    for(let j=0;j<bays;j++){
-    const u=(j+.5)*stride,[X,,Z]=pos(u,0,.35),low=surfaceY(X,Z);
+    const u=(j+.5)*stride,[X,,Z]=pos(u,0,.35),low=surfaceY(...site([X,Z]));
     if(base-low<.56)continue;
     const tall=base-low;
     band(u,base-tall*.5,.194,stride+.05,tall+.49,.17,classic?0xc2b9a4:0x857462,paving);
@@ -87,7 +102,7 @@ function facade(id,poly,base,count,kind,tower=false){
   if(cap)line(top+.48,-.53,.51,1.46,cap);
   else line(top+.38,-.37,.24,.41,0xbdb4a5);
   for(let k=1;k<count;k++){
-   const y=base+k*3.95;
+   const y=base+k*pitch;
    let strong=k===1||horizontal||k===count-1;
    if(horizontal){
     line(y+.33,.29,.22,1.23,id==='G2'?0xddad46:0xc19861,metal);
@@ -104,8 +119,8 @@ function facade(id,poly,base,count,kind,tower=false){
    const major=j===0||j%3===0;
    band(j*bay,base+h/2,.1,width*(major?1.34:1),h,.62,wall,skinMat);
    if(major&&len>3){
-    band(j*bay,base+1.97,.16,width+.39,3.94,.84,classic?trim:wall);
-    band(j*bay,base+3.96,.16,width+.59,.27,1.06,trim);
+    band(j*bay,base+pitch/2,.16,width+.39,pitch,.84,classic?trim:wall);
+    band(j*bay,base+pitch+.01,.16,width+.59,.27,1.06,trim);
     band(j*bay,base+h/2,.43,.08,h-.2,.06,trim,trimLight,false)
    }
    if(deepPiers&&bay>2.8){
@@ -148,6 +163,21 @@ function facade(id,poly,base,count,kind,tower=false){
 function roofDetails(id,p,y){
  const [l,t,r,b]=bounds(p),cx=(l+r)/2,cz=(t+b)/2;
 
+ if(id==='D6'){
+  // The crescent has a low lake edge and two recessed, taller returns.
+  const wings=[
+   [[498.7,557.5],[507.5,549.2],[515.6,558.8],[516.3,562.3],[530.6,577.8],[523.5,584.8]],
+   [[552,560],[562,560],[562,584.4],[541.9,603.5],[534.8,596.2],[551.7,578]]
+  ];
+  for(const wing of wings){
+   const roof=facade(id,wing,y+.09,2,'a',true);
+   shapeFloor(wing,roof+.22,0x92a470,grass);
+   outline(wing,roof+.45,.41,.39,ivory)
+  }
+  const fan=[[509,547],[514.2,541.3],[523.6,536.4],[533,535.2],[543,536.9],[551.6,542],[559.1,550.4],[561.6,558],[551.8,558],[546.4,550],[538,545.4],[529,545.3],[522,548],[516.4,554.5]];
+  bulk(fan,y,.81,0xc5c5bb);shapeFloor(fan,y+.89,0x709066,grass);outline(fan,y+.92,.28,.28,ivory);
+  return
+ }
  if(id==='D5'){
   const tier=[[604,547],[631,547],[631,563],[583.5,564],[584.7,558],[588,553],[593,549],[598,547.5]];
   bulk(tier,y,3.31,0x466580,lakeGlass);outline(tier,y+3.36,.8,.28,0xe0a956);
@@ -231,12 +261,17 @@ function buildCampus(){
   G2:[712,456,32,21,6,'r'],G8:[770,413,24,19,5,'m'],G18:[512,305,14,15,4,'m'],
   B7:[1205,696,15,17,3,'b'],B10:[1371,618,14,13,3,'r'],C2:[917.5,695,15,32,4,'b'],
   D8:[562,643,18,18,5,'p'],D11:[607,697,32,13,2,'m'],H7:[960,488,23,16,2,'r'],
-  C4:[1017,643,34,21,2,'m'],A9:[1032,349.55,12,12,6,'p']
+  C4:[1017,643,34,21,2,'m'],A9:[1032,349.55,12,12,7,'p']
  };
- for(const [id,poly] of Object.entries(plots)){
+ for(const [id,worldPlan] of Object.entries(plots)){
   if(id[0]==='F'||['H6','A1','G24','H3','B13'].includes(id))continue;
+  localFrame=courtFrames[id]||null;
+  buildPlot(id,originalCourt[id]||worldPlan);
+  localFrame=null
+ }
+ function buildPlot(id,poly){
   if(id==='A2'){
-   const y=facade(id,rectPoly(1119.5,358,77,24),summitY,6,'p');
+   const y=facade(id,rectPoly(1119.5,358,77,24),summitY,levels.A[2],'p');
    hip(1119.5,358,78,25,y+.47,4.2,0xdab78c);
    // A shallow central roof well with individual skylights behind the hipped eaves.
    const well=rectPoly(1119.5,358,54,5.52);
@@ -252,10 +287,10 @@ function buildCampus(){
     if(r>1)bar([x,y+.62,358+s*12.39],[x,y+.62+r*.335,358+s*(12.39-r)],.036,.058,0xcba070,solid,false)
    }
    for(const x of [1088.5,1151]){
-    const Y=facade('wing',rectPoly(x,386.75,14,33.38),summitY,x===1151?3:5,'p');
+    const Y=facade('wing',rectPoly(x,386.75,14,33.38),summitY,x===1151?3:4,'p');
     box(x,Y+.36,386,9,.48,21,0xe6d8c2)
    }
-   continue
+   return
   }
   const group=id[0],num=Number(id.slice(1)),base=siteLevel[id];
   if(id==='A9'){
@@ -265,11 +300,11 @@ function buildCampus(){
    box(1048,y+.41,355,16,.63,13,0x64853d,grass);
    for(let X of [1041,1060])box(X,y+.36,355,6,.65,20,0x993e35);
    box(1049.5,lower+.36,391,23,.59,10,0xe1cab2);
-   const [x,z,w,d,f,k]=crowns[id];clockTower(x,z,facade(id,rectPoly(x,z,w,d),y+.07,f,k,true));continue
+   const [x,z,w,d,f,k]=crowns[id];clockTower(x,z,facade(id,rectPoly(x,z,w,d),y+.07,f,k,true));return
   }
   if(id==='G19'){
    // Three pale, offset roof planes visible beside the canal in the aerial.
-   const y=facade(id,poly,base,3,'r');
+   const y=facade(id,poly,base,levels.G[19],'r');
    const roofs=[
     [[505.1,346.8],[520.4,330],[525.2,330.8],[539.8,346.4],[531,358.6],[512.6,354.6]],
     [[518,346.5],[536.7,343.9],[558.1,345.5],[558.1,355.6],[527,356.2]],
@@ -282,7 +317,7 @@ function buildCampus(){
     outline(p,h+.025,.18,.16,0xf2debb);
     outline(p,h-.24,.12,.068,cream,trimLight)
    });
-   continue
+   return
   }
   const shell=id==='G2'?roundedBlock(713.7,456,44,25.3,5):poly;
   const y=facade(id,shell,base,levels[group][num],skin[group][num]||'m');
@@ -376,7 +411,7 @@ function arcade(){
 function quay(){
  beanHall();
  // Faceted glass lanterns and a copper dome on the axial buildings.
- for(const [X,Z,R,Y] of [[948,535,8.6,siteLevel.H4+19.86],[742,567,7.35,siteLevel.D3+23.89],[725,311,6.1,siteLevel.G14+23.73]]){
+ for(const [X,Z,R,Y] of [[948,535,8.6,siteLevel.H4+storey("H4")*levels.H[4]+.11],[742,567,7.35,siteLevel.D3+storey("D3")*levels.D[3]+.19],[725,311,6.1,siteLevel.G14+storey("G14")*levels.G[14]+.03]]){
   cyl(X,Y+.45,Z,R,.89,ivory);
   stamp(dome,lakeGlass,0x466676,X,Y+.65,Z,R*.94,R*.72,R*.94);
   for(let i=0;i<20;i++){
@@ -392,8 +427,8 @@ buildCampus();arcade();pavilion();quay();
 function waterfront(){
  // Roof gardens and inset lanterns vary with the length and orientation of each wing.
  for(let [id,p] of Object.entries(plots)){
-  if(id[0]==='A'||id[0]==='F'||['B2','B13','D5','H3','F8','G24','H6','G15','B15','G2','F3','H7','G8','G18','G19','D8','C4','C2','B10','B7','D11'].includes(id)||roofColors[id])continue;
-  const height=siteLevel[id]+levels[id[0]][+id.slice(1)]*3.95;
+  if(id[0]==='A'||id[0]==='F'||['B2','B13','D5','D6','H3','F8','G24','H6','G15','B15','G2','F3','H7','G8','G18','G19','D8','C4','C2','B10','B7','D11'].includes(id)||roofColors[id])continue;
+  const height=siteLevel[id]+levels[id[0]][+id.slice(1)]*storey(id);
   let placed=[];
   p.forEach(([x,z],i)=>{
    const [X,Z]=p[(i+1)%p.length],L=hypot(X-x,Z-z);
@@ -437,24 +472,65 @@ function eastCourt(){
 }
 eastCourt();
 
-// The D7 entrance faces the western island. A planted rise wraps a glazed barrel vault.
+// D7 has a rounded triangular canopy. A recessed glazed face opens
+// towards the west island, below the taller crescent behind it.
 function gardenVault(){
- const x=485,z=583,a=.797,w=21.4;
- const at=(u,y,v)=>[x+u*cos(a)+v*sin(a),y,z-u*sin(a)+v*cos(a)];
- const plan=rectPoly(x,z,2*w,18,a);
- footprints.push({poly:plan,col:'#b1c7bb'});polyBlock(plan,0,12.33);
- const arch=(u,v)=>at(u,3.12+9.15*(1-(u/w)**2),v);
- skinGrid(48,6,(f,r)=>arch((2*f-1)*w,-9+18*r),0x81904f,grass);
- for(let v of [-9,9]){
-  skinGrid(48,1,(f,h)=>{const u=(2*f-1)*w;return at(u,mix(2.41,arch(u,v)[1],h),v)},0x345e73,lakeGlass);
-  for(let j=0;j<48;j++){
-   const u=(j/24-1)*w,U=u+w/24,p=arch(u,v);
-   bar(p,arch(U,v),1.53,.72,ivory);
-   if(!(j%2))rod(at(u,ground,v),p,.081,.147,0x929999,metal)
-  }
-  bar(at(-18,5.49,v),at(18,5.49,v),.1,.14,0x93a4aa,metal)
+ const n=72,cx=495.3,cz=587.4;
+ const corners=[[493,565.6],[499.2,571.1],[507,581],[516.5,593.8],[515,599.2],
+  [501.8,604.1],[485.1,604.7],[474.4,601.8],[477.1,594.6],[483.7,584.1],[486.8,572.3]];
+ const spline=new T.CatmullRomCurve3(corners.map(([x,z])=>V(x,0,z)),true);
+ const rim=spline.getSpacedPoints(n);
+ const wall=(t,s)=>{
+  const i=min(n-1,floor(t*n)),p=rim[i],q=rim[i+1];
+  const x=mix(p.x,q.x,t*n-i),z=mix(p.z,q.z,t*n-i);
+  const entry=ramp(495,484,x)*fade(z,567,577,591,600);
+  const eave=10.6+4.5*entry+.105*(z-585)+.054*(x-493);
+  return [mix(cx,x,.958)+entry*(1.7+.44*s),mix(eave,ground-.2,s),mix(cz,z,.958)]
+ };
+ const roof=(t,r)=>{
+  const [x,y,z]=wall(t,0),s=r*1.051;
+  return [mix(cx,x,s),19.3+(y+.72-19.3)*r*r+.34*sin(PI*r),mix(cz,z,s)]
+ };
+ const plan=rim.slice(0,n).map((p,j)=>{const [x,,z]=wall(j/n,1);return [x,z]});
+ footprints.push({poly:plan,col:'#dedcd3'});polyBlock(plan,0,19.35);
+ skinGrid(n,2,wall,0x427186,lakeGlass);
+ skinGrid(n,14,roof,0xe7e9e6,metal);
+ skinGrid(n,1,(t,k)=>{
+  const [x,y,z]=roof(t,1);
+  return [x,y-.83*k,z]
+ },0xf7f1e8,solid);
+ for(let i=0;i<n;i++){
+  const t=i/n;
+  rod(wall(t,0),wall(t,1),.079,.12,0xbaa887,metal);
+  if(i%4===0)seam(u=>roof(t,.14+u*.86),10,.031,0xc8c9c6);
+  const [x,y,z]=roof(t,1),[X,Y,Z]=roof((i+1)/n,1);
+  bar([x,y-.62,z],[X,Y-.62,Z],.12,.112,cream,trimLight);
+  bar(wall(t,.36),wall((i+1)/n,.36),.084,.13,bronze)
  }
- for(let j=-3;j<=3;j++)bar(arch(j*3,-5.7),arch(j*3,5.7),1.45,.25,0x648897,lakeGlass)
+ // Oval roof light, and two lines of recessed metal standing seams.
+ for(let r of [.53,.81])seam(t=>roof(t,r),n,.032,0xc3c6c6);
+ const light=(t,k)=>[cx+3.07*k*cos(TAU*t),19.64-.13*k*k,cz+1.72*k*sin(TAU*t)];
+ skinGrid(32,4,light,0x568698,lakeGlass);
+ seam(t=>light(t,1),32,.16,ivory);
+ const sill=surfaceY(484,586)+.05;
+ // Recessed bronze vestibule at the end of the path.
+ const doors=rectPoly(485.32,586.29,2.28,5.5,-.38);
+ bulk(doors,sill,3.14,0x253c45,glass);
+ for(const v of [-1.94,-.68,.68,1.94]){
+  const x=484.12-.371*v,z=585.81+.928*v;
+  box(x,sill+1.51,z,.136,2.91,1.18,0x628894,glass,-.38);
+  box(x-.08,sill+1.21,z-.045,.073,.81,.068,gilt,metal,-.38)
+ }
+ box(484.02,sill+2.98,585.76,.19,.13,5.52,cream,trimLight,-.38);
+ box(483.3,sill+.025,585.49,2.3,.13,5.74,limestone,paving,-.38);
+ polyBlock(doors,sill-.12,sill+3.1);
+ box(484.6,sill+3.27,586,4.13,.27,6.55,0xd4c5ad,metal,-.38);
+ for(const v of [-2.66,-1.05,1.05,2.66]){
+  const x=484.25-.371*v,z=585.88+.928*v;
+  box(x,sill+1.62,z,.13,3.28,.13,bronze);
+  if(abs(v)>2)box(x-1.4,sill+1.41,z-.66,.15,3.44,.15,bronze)
+ }
+ avenue(vaultApproach,4.8,ivory);
 }
 // The forest station hall is made from offset rows of steep lantern roofs.
 function forestHall(){
@@ -525,7 +601,7 @@ function waterTownCourt(){
  });
  shapeFloor(p,bayY+.24,0x557533,grass);outline(p,bayY+.21,.39,.31,ivory);
  cyl(1289,bayY+.28,578.85,2.69,.29,0xceac69,paving);
- for(const [a,b,w] of [[[1289,578],[1304,565],3],[[1298,599],[1334,623],4],[[1248,546],[1266,559],4],[[1241,579],[1254,583],4],[[1264,603],[1289,578],4],[[1233,607],[1298,658],5],[[1217,622],[1275,675],4],[[1195,653],[1242,604],4]]){
+ for(const [a,b,w] of townLinks){
   path(a,b,w,0xdfd1bb,paving,2.461)
  }
 }

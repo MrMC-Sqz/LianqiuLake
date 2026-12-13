@@ -236,27 +236,36 @@ function grounds(){
  avenue([[946,358],[964,358],[956,338],[1020,338]],4.85,ivory,.064);
  path([1225,362],[1252,362],5.2,ivory,paving,2.464);
  avenue([[216,556],[216,613],[221,615]],4.1,limestone,.044);
- for(let [a,b,w] of [[[1013,358],[1020,358],7],[[1020,358],[1020,339],7],[[1020,339],[1146,339],6],[[1146,339],[1146,362],6],[[1147,362],[1225,362],8],[[1020,358],[1020,411],6],[[1020,405],[1098,405],3.4],[[1141,405],[1217,405],3.4],[[1073,338],[1073,413],6],[[1166,358],[1166,422],6],[[1120,328],[1120,344],10]]){
-  path(a,b,w,0xddd0b7,paving,hillY+.04)
- }
+ avenue([[1194,362],[1225,362],[1256.3,362]],5.2,ivory,.064);
+ avenue([[1037,405],[1044,401.3],[1058,400.1],[1066,402.9],[1078.3,404.8],[1101.6,405]],3.6);
  const {roofWest,east,north,south}=galleryOpening;
  const paveTerrace=(l,r,b,f)=>box((l+r)/2,hillY-.11,(b+f)/2,r-l,.3,f-b,0xded1ba,paving);
  paveTerrace(1077,roofWest,421.5,448.5);
  paveTerrace(east,1167,421.5,448.5);
  paveTerrace(roofWest,east,421.5,north);
  paveTerrace(roofWest,east,south,448.5);
- for(let x of [1099,1139])path([x,371],[x,416],4.8,limestone,paving,hillY+.06);
- // The reflecting pool is inset between two paved axes.
+ // The pool, trees and main approach share the axis of the upper U.
+ for(const x of [1099,1139]){
+  const end=summitPoint(x,408.4);
+  avenue([summitPoint(x,370),summitPoint(x,390),end,[x,405]],3.9,limestone);
+ }
+ localFrame=courtFrames.A2;
  box(1119.5,summitY+.07,398,22,.18,12.8,0x375972,glass);
- outline([[1108.5,391.6],[1130.5,391.6],[1130.5,404.4],[1108.5,404.4]],summitY+.18,.49,.36,ivory);
- for(let x of [1106,1133])path([1119.5,371],[x,390],2.43,ivory,paving,hillY+.08);
- for(let x of [1093,1106,1119.5,1133,1146])path([x,418],[x,439],2.62,ivory,paving,hillY+.13);
+ const basin=[[1108.5,391.6],[1130.5,391.6],[1130.5,404.4],[1108.5,404.4]];
+ outline(basin,summitY+.18,.49,.36,ivory);
+ polyBlock(basin.map(p=>summitPoint(...p)),summitY-.1,summitY+2.2);
+ localFrame=null;
+ for(let x of [1106,1133])path(summitPoint(1119.5,371),summitPoint(x,390),2.43,ivory,paving,hillY+.08);
+ for(let x of [1093,1106,1119.5,1133,1146]){
+  // Join the steps on grade. The independent roof walk crosses the rail.
+  path([x,418],[x,421.7],2.62,ivory,paving,hillY+.074);
+  path([x,421.7],[x,439],2.62,ivory,paving,hillY+.13)
+ }
  for(let z of [424.5,438.3])path([1079,z],[1163,z],2.64,limestone,paving,hillY+.125);
  avenue(Array.from({length:65},(_,i)=>[1051+16*cos(i*TAU/64),410+7*sin(i*TAU/64)]),5.5,0xe5ba95,.064,true);
  path([1048,410],[1055,410],6,0x718342,grass,hillY+.09);
  // Service wing and winding garden paths in the south-east corner.
- const loop=[[1330.21,727],[1330.21,721.59],[1331.47,718.05],[1333.68,716.75],[1339.19,715.65],[1345.94,711.41],[1358,701],[1380,701],[1401,686],[1418,694],[1445,684],[1453,659],[1439,646],[1419,659],[1415,678],[1401,686]];
- avenue(loop,2.1,0xc5ba92);
- path([1460,633],[1456,727],4.4);
- avenue([[1303.28,725.62],[1309.82,726.84],[1317,727],[1462,727]],4.4)
+ avenue(rearGarden[0],2.1,0xc5ba92);
+ path(...rearGarden[1],4.4);
+ avenue(rearGarden[2],4.4)
 }

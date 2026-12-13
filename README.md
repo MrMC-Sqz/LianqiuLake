@@ -8,6 +8,31 @@
 
 ![黄昏从东侧望向贝壳厅、拱桥和沿湖列车](assets/preview.jpg)
 
+## 看八个区的高低差
+
+[山顶俯瞰](https://mrmc-sqz.github.io/LianqiuLake/#hill) · [花树广场](https://mrmc-sqz.github.io/LianqiuLake/#garden-court) · [钟楼前](https://mrmc-sqz.github.io/LianqiuLake/#clock) · [弧顶厅入口](https://mrmc-sqz.github.io/LianqiuLake/#garden-vault) · [溪谷东阶](https://mrmc-sqz.github.io/LianqiuLake/#garden-brook)
+
+![沿着小火车看向西岸弧顶厅和后方退台的楼群](assets/vault.jpg)
+
+| 分区 | 这一带可以看什么 |
+| --- | --- |
+| [A 山顶聚落](https://mrmc-sqz.github.io/LianqiuLake/#hill) | 从山顶看上层院落与下层长廊之间的夹角。主楼、翼楼、钟楼、水池、花树和步道共用上层庭院的方向，拱廊与列车保留原方向。 |
+| [B 水镇](https://mrmc-sqz.github.io/LianqiuLake/#town) | 水巷靠近湖面。向东南走，办公楼基座逐渐升高，后山与运河之间有一段缓坡。 |
+| [C 经典轴线](https://mrmc-sqz.github.io/LianqiuLake/#axis) | 从跨轨的金色拱桥走到两栋楼之间，桥面和桥墩顺着南端落地点降低。西侧环路围合一片草地。 |
+| [D 大学院落](https://mrmc-sqz.github.io/LianqiuLake/#crescent) | 临水弧形楼的两翼向内退台。西面小楼的白色圆角三角屋顶向入口抬起，隔水可见西岛门前的圆坪。 |
+| [E 森林小镇](https://mrmc-sqz.github.io/LianqiuLake/#forest) | 西南的山坡向东北降低。三叉楼前的叠水与两侧台阶各有坡度，在小白桥两端汇合。 |
+| [F 广场小镇](https://mrmc-sqz.github.io/LianqiuLake/#square) | 从入口楼、塔楼走向浅池，观察两级广场和低位岸线的关系。 |
+| [G 城市街区](https://mrmc-sqz.github.io/LianqiuLake/#city) | 北排和中央街区的檐口高度错开。沿轨道看草坡、下沉水湾和湖边低层建筑。 |
+| [H 湖岸街区](https://mrmc-sqz.github.io/LianqiuLake/#bay) | 从水榭经台地走到临湖大楼，沿途能看到从低岸抬升的院落和屋顶。 |
+
+### 高度怎么确定
+
+- 用[高德地图](https://ditu.amap.com/place/B0FFKEMI72)卫星视图目视核对庭院方向、屋顶轮廓、岸线和路口。网页 3D 视图在所看区域没有给出可核验的逐栋高度。上层庭院相对园区长边约 15° 的转角、楼翼尺寸、层高与第二条溪谷台阶的位置均为建模估算。项目不加载地图服务。
+- [华建集团上海建筑设计研究院](https://www.archina.com/index.php?a=show&g=works&id=158031&m=index)给出 A9 塔楼高度 77.5 米。[华建集团环境院](https://m.thepaper.cn/baijiahao_30276510)介绍花树广场与湖面高差约 20 米。模型以湖面为零，广场取 20，A9 暂从低岸地坪 2.4 起算至塔冠，起算基面仍需剖面图确认。[E 组团设计介绍](https://bbs.co188.com/thread-10504332-1-1.html)用于判断山丘走势。
+- 复核过 [Copernicus DEM](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) 的 30 米与 90 米产品。主体影像采集于 2011 至 2015 年，早于园区建设，仅用于了解建园前地势。
+- 用 NASA [ICESat-2 ATL03](https://nsidc.org/data/atl03/versions/7) 的 895 号轨道作高度范围参考。经 [OpenAltimetry](https://nsidc.org/data/user-resources/help-center/how-use-openaltimetry-icesat-2-data-products) 选取高置信度光子，按 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)的[外缘轮廓](https://www.openstreetmap.org/way/1041006611)近似定位。每条测线单独减去同次过境湖面回波的中位数，避免把椭球高直接当作楼高。
+- 2025 年 8 月 13 日 GT2R 测线在 G、D 两侧都有约 8 米的连续回波，南岸局部较高回波约 30 和 40 米。2026 年 2 月 10 日 GT1L 测线靠近 E 区的一段约 7 米。测线稀疏，回波包括树冠和屋面，不能逐点确定地面、楼号或层数。模型水平距离有压缩，坡度与现场存在差异。
+
 ## 北岸的台阶和草坡
 
 [从 F 区水池边看广场](https://mrmc-sqz.github.io/LianqiuLake/#garden-square) · [从 G 区轨道旁上坡](https://mrmc-sqz.github.io/LianqiuLake/#garden-g-slope) · [沿北岸台阶走到月亮桥](https://mrmc-sqz.github.io/LianqiuLake/#garden-steps)
@@ -151,8 +176,8 @@ F 区参考[华建集团环境院的广场实景](https://m.thepaper.cn/baijiaha
 
 | 步行起点 | 沿途变化 |
 | --- | --- |
-| 西坡登高 | 从河边沿多段石阶走向钟楼，上升约 19.5 米 |
-| 阶梯花园 | 从山顶主楼前下行约 7 米，穿过花坛到长廊上方，俯望水镇和湖面 |
+| 西坡登高 | 从河边沿多段石阶走向钟楼，上升约 17.6 米 |
+| 阶梯花园 | 从山顶主楼前下行约 5.3 米，穿过花坛到长廊上方，俯望水镇和湖面 |
 | 溪瀑步道 | 沿森林小镇的叠水和樱花走上山坡，开启环境音可听见随距离变化的流水声 |
 | 水镇坡道 | 从楼群之间的台地沿坡道下行约 6.5 米，回到环湖轨道与水巷 |
 
@@ -190,7 +215,7 @@ F 区参考[华建集团环境院的广场实景](https://m.thepaper.cn/baijiaha
 
 ## 近看建筑
 
-**山顶聚落** 有钟楼、蓝色和红色折角屋顶、主楼与两侧不同高度的翼楼。选择「临湖长廊」可以站在拱廊上方。朝庭院方向走，经过花坛、矩形水池和三角形水池。列车在平台下经过孔桥站。
+**山顶聚落** 有钟楼、蓝色和红色折角屋顶、主楼与两侧不同高度的翼楼。选择「临湖长廊」可以站在拱廊上方。朝庭院方向走，经过花坛、矩形水池和三角形草坪。列车在平台下经过孔桥站。
 
 ![山顶聚落的主楼、庭院与屋顶](assets/hill.jpg)
 
@@ -239,9 +264,14 @@ python tools/pave.py
 python tools/check_walks.py
 ```
 
-第一条命令在离线浏览器中提取实际道路，合并地面铺装并更新 `pavement.js`。第二条命令按约 14 厘米间距采样 39 条步行路线，检查碰撞、台阶和露台往返高度。另对 14 段石路逐点检查铺装，并验证水道、桥面、浅池以及 F、G 两区主要平台的高度。也可传入已发布的站点网址检查线上版本。
+第一条命令在离线浏览器中提取实际道路，合并地面铺装并更新 `pavement.js`。第二条命令每隔约 0.14 个场景单位采样 47 条路线，检查碰撞、台阶、桥面和露台往返高度。另对其中 20 条路线的铺装逐点检查，独立台阶检查落脚高度。也可传入已发布的站点网址检查线上版本。
 
-坡度统计沿 F、G 两区道路中心线每隔约 1 个场景单位采样，跳过障碍物内部，以地表高差绝对值除以水平距离。楼梯下方取连续地形。相对 `b716a90`，F 区第 95 百分位从 16.7% 降至 11.8%，G 区从 19.4% 降至 11.8%。这组数字只反映模型变化。
+沿 A 至 H 区道路中心线每隔约 1 个场景单位采样，计算地表高差绝对值与水平距离之比。每段两端都要落在普通路面上，排除障碍物、水面、台阶和独立高架路面。用同一算法复测 `1803e2f` 和本版，各区 95% 采样段不超过下表的坡度。两版部分路线有调整，统计只用于评估漫游体验。
+
+| 版本 | A | B | C | D | E | F | G | H |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `1803e2f` | 40.3% | 18.3% | 15.1% | 16.9% | 23.0% | 11.8% | 11.8% | 20.5% |
+| 本版 | 6.8% | 10.0% | 9.6% | 10.1% | 11.9% | 10.9% | 11.3% | 9.2% |
 
 ## GitHub Pages
 

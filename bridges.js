@@ -117,11 +117,27 @@ function moonCrossing(){
 function goldCrossing(){
  // Continue over the track to the gap between C4 and C5.
  const x=978,pts=Array.from({length:20},(_,i)=>[969+9*smooth01(i/9),553+5*i]);
- const {at,height,absolute}=bridge('拱桥',pts,7.2,z=>2.48+6.42*smooth01((z-553)/45),champagne,true);
+ // Clear the railway, then descend to the C court. Ease into the slope
+ // over the first and last 3 metres. The piers follow the same section.
+ const landing=surfaceY(x,648)+.075;
+ function profile(z){
+  if(z<=611)return 2.48+6.42*smooth01((z-553)/45);
+  const d=clamp(z-611,0,37);
+  const run=d<3?d*d/6:d>34?34-(37-d)**2/6:d-1.5;
+  return mix(bayY,landing,run/34)
+ }
+ const {at,height,absolute}=bridge('拱桥',pts,7.2,profile,champagne,true);
  const start=558,len=15.75;
  for(const z of [629,641]){
-  box(x,5.19,z,5.53,6.13,.95,limestone);
-  box(x,7.92,z,6.69,.46,1.28,ivory)
+  const y=height(z)-.74;
+  box(x,(ground+y)/2,z,5.53,y-ground,.95,limestone);
+  box(x,y-.24,z,6.69,.46,1.28,ivory);
+  block(x,z,5.53,.95,ground,y)
+ }
+ for(let z=637;z<648;z++){
+  const y=height(z+.5)-.58;
+  box(x,(ground+y)/2,z+.5,6.36,y-ground,1.02,limestone);
+  block(x,z+.5,6.36,1,ground,y)
  }
  for(let s of [-1,1]){
   const a=at(604,s*3.2,-.74),b=at(621,s*3.2,-.74);

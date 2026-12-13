@@ -6,6 +6,14 @@ from playwright.sync_api import sync_playwright
 # Coordinates intentionally independent of path generation. Walking on grass
 # is allowed in the game, so test pavement coverage separately from collision.
 ROUTES = {
+    "H to C arch and return": [[969,551],[969,553],[970,563],[973,574],[976.8,587],[978,598],[978,650],[978,663.4],[978,650],[978,598],[976.8,587],[973,574],[970,563],[969,553],[969,551]],
+    "A upper east": [[1196,362],[1177.6,361.3],[1172,365],[1162,402],[1160.4,406],[1158.3,408.5],[1153,408.9],[1134.6,404],[1133,405],[1119.5,405]],
+    "A west stair": [[951,358],[964,358],[956,338],[1006,338],[1019,338],[1019,367],[1021,373],[1026,377.6],[1035,379],[1064,384.2],[1071.2,388],[1096,394],[1116,399.5]],
+    "A flower court": [[1119.5,422],[1119.5,405],[1106,405],[1102.7,395.7],[1096,394],[1097.4,386.8],[1103.3,362.8]],
+    "E stream east": [[246,574.4],[240.5,573.9],[234,577.4],[230.3,581.3],[230,582],[230,605.6],[229.3,608],[228,607.9],[216,607.9],[216,562.2]],
+    "E creek to grove": [[216,608],[216,613],[221,615],[219.3,619.2],[195.5,644.1],[189.7,654.2]],
+    "D canopy": [[471,595.3],[477.6,584],[481.7,585.5],[483.2,585.5]],
+    "C green": [[863.4,663.4],[860.7,670.6],[856.1,673.9],[852.2,674.6],[848.3,673.9],[843.6,670.6],[841,663.4],[843.6,656.1],[848.3,652.9],[852.2,652.2],[856.1,652.9],[860.7,656.1],[863.4,663.4]],
     "Water town lane": [[1244.5,532],[1224.6,532],[1207,532],[1206.5,542],[1204.5,553.5],[1202.2,563.5],[1196.8,573],[1190.1,584.5],[1175.8,599.2],[1165.3,610],[1159.8,614.1],[1148.1,620.5],[1146,637.3],[1146,656.8]],
     "Boathouse south": [[1156.6,577.7],[1159.9,577.7],[1161.4,578.2],[1161.5,582.7],[1162.7,586.7],[1164,585.9],[1169.5,590.25],[1173,591.45],[1175.6,592.5],[1179.6,595.3]],
     "Water town arch": [[1200,567.3],[1205,565.6],[1214,565.5],[1241,565.5]],
@@ -46,7 +54,8 @@ ROUTES = {
     "Island west bank": [[373,548],[366,548],[362,548],[359,548]],
     "B south arcade": [[1330.21, 727], [1330.21, 721.59], [1331.47, 718.05], [1333.68, 716.75], [1339.19, 715.65], [1345.94, 711.41], [1358, 701]],
 }
-STONE = ["B inner bank", "F quay to canal", "G canal to bean", "F approach", "G approach",
+STONE = ["A upper east", "A west stair", "A flower court", "C green", "D canopy", "E creek to grove",
+         "B inner bank", "F quay to canal", "G canal to bean", "F approach", "G approach",
          "Island gate and courtyard", "G main shore walk", "G inner shore walk", "H shell hall",
          "D bridge corner", "A track crossing", "B south arcade", "G glazed well", "G east crossing"]
 
@@ -72,7 +81,8 @@ CHECK = """([routes, stone]) => {
        const y=footing(x,z,(h??0)+1.72);
        if(y===null || !Number.isFinite(y) || (h!==undefined && Math.abs(y-h)>.355))
          errors.push([name,"blocked or step",x,z,h,y]);
-       if(checkStone){
+       // Each staircase is built out of separate solid treads.
+       if(checkStone&&stairAt(x,z)===undefined){
          stones++;
          if(!paved(x,z)) errors.push([name,"bare ground",x,z]);
        }
@@ -100,31 +110,39 @@ CHECK = """([routes, stone]) => {
    if (landHere(x,z) || !(footing(x,z,4.4)>ground+.42)) errors.push(["F/G span",x,z]);
  }
  // Guard the slope distribution as well as the height of each landing.
- // Sample underlying terrain, not individual stair risers. A flattened
- // site would pass the grade limit alone, so keep the level checks too.
- const slopes={F:[],G:[]}, grades={};
+ // Skip stair treads, structures, open water and independent decks.
+ // Both ends of a sample must be on the continuous grade.
+ const slopes=Object.fromEntries(Array.from("ABCDEFGH",zone=>[zone,[]])),grades={};
+ const road=(x,z,y)=>!obstructed(x,y+1.62,z,.27)&&stairAt(x,z)===undefined&&
+   gardenFloor(x,z,y+1.72)===undefined&&landHere(x,z)&&Math.abs(floorAt(x,z,y+1.72)-y)<=.25;
  for(const [a,b] of streets){
    const list=slopes[regionAt(...a)],len=pathDistance(a,b);
-   if(!list||len<.01)continue;
+   if(!list||len<.05)continue;
    const n=Math.ceil(len);
-   let prev=hillAt(...a);
+   let prev=hillAt(...a),valid=road(...a,prev);
    for(let j=1;j<=n;j++){
      const x=mix(a[0],b[0],j/n),z=mix(a[1],b[1],j/n),y=hillAt(x,z);
-     if(!obstructed(x,y+1.62,z,.27))list.push(Math.abs(y-prev)*n/len);
-     prev=y;
+     const current=road(x,z,y);
+     if(valid&&current)list.push(Math.abs(y-prev)*n/len);
+     prev=y; valid=current;
    }
  }
  for(const [zone,list] of Object.entries(slopes)){
    list.sort((a,b)=>a-b);
    const p95=list[Math.floor(.95*(list.length-1))];
    grades[zone]=[list.length,Math.round(1000*p95)/10];
-   if(!Number.isFinite(p95)||p95>.13)errors.push(["grade",zone,p95]);
+   if(list.length<1000||!Number.isFinite(p95)||p95>.13||list.at(-1)>.20)errors.push(["grade",zone,p95,list.at(-1)]);
  }
  for(const [x,z,level] of [[205,392.8,5.74],[239,394,1.83],[264,394,0],
                             [629.4,453,6.5],[635.32,478,0],[564.5,334.6,5.28]]){
    const y=hillAt(x,z)-ground;
    if(Math.abs(y-level)>.25) errors.push(["landing",x,z,y,level]);
  }
+ if(Math.abs(crossings[2].atZ(648).y-surfaceY(978,648))>.13)errors.push(['C bridge lip']);
+ if(Math.abs(surfaceY(1116,399.5)-20)>.1 || Math.abs(clockApex-ground-77.5)>.01)errors.push(["A levels"]);
+ if(siteLevel.E8-siteLevel.E12<5 || siteLevel.E8<13 || surfaceY(216,608)<13)errors.push(["E forest"]);
+ if(Math.abs(surfaceY(216,608)-surfaceY(230,608))>.21)errors.push(["E stream bridge"]);
+ if(siteLevel.D6<8 || siteLevel.G20<7 || siteLevel.B13-siteLevel.B5<6)errors.push(["terraces"]);
  if(footing(275.5,394,4.12)!==null)errors.push(["F basin"]);
  return [points, stones, errors.slice(0,6), renderer.getContext().getError(), grades];
 }"""
