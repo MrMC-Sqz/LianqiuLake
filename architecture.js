@@ -31,7 +31,7 @@ function hip(x,z,w,d,y,h,tone,rot=0){
 function facade(id,poly,base,count,kind,tower=false){
  const [l,t,r,b]=bounds(poly),h=3.95*count,top=base+h;
  const arc=(kind==='a'&&id!=='D6')||['B1','D5','F1'].includes(id),horizontal=kind==='r'||id==='G2'||id==='G22',warm=kind==='b',classic=kind==='p'||arc;
- const localColor={G22:0x715735,F2:0xa55942,F3:0x964a3c,F4:0xac5039,F5:0x864632,F6:0x994f3e,F7:0xd9c8ae,F9:0xd9cabb,F10:0xf3e8d8,F11:0xaa5748,F12:0xe0cfb5,F13:0xece9de,F14:0xe1d6c3,G1:0xc36c36,G25:0xecd7ba,G2:0x5b5143,G15:0xf4edef,D5:0xd99546,D6:0xad683f,H4:0xb76743,B1:0xeccfaa,C5:0xa65939};
+ const localColor={G19:0xb58651,G22:0x715735,F2:0xa55942,F3:0x964a3c,F4:0xac5039,F5:0x864632,F6:0x994f3e,F7:0xd9c8ae,F9:0xd9cabb,F10:0xf3e8d8,F11:0xaa5748,F12:0xe0cfb5,F13:0xece9de,F14:0xe1d6c3,G1:0xc36c36,G25:0xecd7ba,G2:0x5b5143,G15:0xf4edef,D5:0xd99546,D6:0xad683f,H4:0xb76743,B1:0xeccfaa,C5:0xa65939};
  const wall=localColor[id]|| (warm?pick(brick):horizontal?0x675343:classic?pick(stone):0x695e52);
  const trim=(id==='G2'||id==='G22')?0xe5ad53:id==='D5'?0xeebd77:warm?0xf0cfac:horizontal?0xc19c65:classic?0xffefd4:0xddc9ad;
  const skinMat=warm?masonry:solid;
@@ -267,6 +267,23 @@ function buildCampus(){
    box(1049.5,lower+.36,391,23,.59,10,0xe1cab2);
    const [x,z,w,d,f,k]=crowns[id];clockTower(x,z,facade(id,rectPoly(x,z,w,d),y+.07,f,k,true));continue
   }
+  if(id==='G19'){
+   // Three pale, offset roof planes visible beside the canal in the aerial.
+   const y=facade(id,poly,base,3,'r');
+   const roofs=[
+    [[505.1,346.8],[520.4,330],[525.2,330.8],[539.8,346.4],[531,358.6],[512.6,354.6]],
+    [[518,346.5],[536.7,343.9],[558.1,345.5],[558.1,355.6],[527,356.2]],
+    [[513.8,355.5],[528,353.2],[552.5,356.3],[558.2,359.6],[558,372.6],[530,372.6]]
+   ];
+   bulk(poly,y,.98,0x65564a,glass);
+   roofs.forEach((p,i)=>{
+    const h=y+[1.25,1.75,1.07][i];
+    bulk(p,h-.4,.4,[0xead2a0,0xf3dfb6,0xe5c795][i],metal);
+    outline(p,h+.025,.18,.16,0xf2debb);
+    outline(p,h-.24,.12,.068,cream,trimLight)
+   });
+   continue
+  }
   const shell=id==='G2'?roundedBlock(713.7,456,44,25.3,5):poly;
   const y=facade(id,shell,base,levels[group][num],skin[group][num]||'m');
   if(crowns[id]){
@@ -375,7 +392,7 @@ buildCampus();arcade();pavilion();quay();
 function waterfront(){
  // Roof gardens and inset lanterns vary with the length and orientation of each wing.
  for(let [id,p] of Object.entries(plots)){
-  if(id[0]==='A'||id[0]==='F'||['B2','B13','D5','H3','F8','G24','H6','G15','B15','G2','F3','H7','G8','G18','D8','C4','C2','B10','B7','D11'].includes(id)||roofColors[id])continue;
+  if(id[0]==='A'||id[0]==='F'||['B2','B13','D5','H3','F8','G24','H6','G15','B15','G2','F3','H7','G8','G18','G19','D8','C4','C2','B10','B7','D11'].includes(id)||roofColors[id])continue;
   const height=siteLevel[id]+levels[id[0]][+id.slice(1)]*3.95;
   let placed=[];
   p.forEach(([x,z],i)=>{

@@ -64,7 +64,10 @@ function tracks(){
  let pier=0;
  for(let j=0;j<n;j++){
   const d=j*step,[x,z]=railPoint(d),[a,b]=railPoint(d+step);
-  const wet=!landHere(x,z),paved=pavedRail(d+step*.5);
+  const inlet=x>400&&x<560&&z>294&&z<390;
+  const wet=inlet?!landHere((x+a)/2,(z+b)/2):!landHere(x,z);
+  // The bridge approaches cross the grass track at grade.
+  const paved=pavedRail(d+step*.5)||(inlet&&!wet&&onWalk(x,z,.38));
   if(wet){
    link([x,z],[a,b],4.96,2.426,ivory);
    if(pier++%8===0)cyl(x,1.07,z,.82,2.18,limestone)

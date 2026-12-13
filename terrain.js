@@ -43,7 +43,7 @@ const ramp=(a,b,t)=>grade((t-a)/(b-a));
 const fade=(x,a,b,c,d)=>ramp(a,b,x)*ramp(d,c,x);
 const gridHeights=new Float32Array(terrainGrid.w*terrainGrid.h);
 const siteLevel={},gradedSurfaces=new Map();
-const contours=['F','E','G','islet','D','H','C','A','B'];
+const contours=['F','E','G','D','H','C','A','B'];
 for(const loops of islands)districts.push({loops,bounds:bounds(loops[0])});
 function regionAt(x,z){
  for(let j=0;j<districts.length;j++){
@@ -69,7 +69,7 @@ function distanceGrid(lines,radius){
 }
 const crossLinks=[[[1000,520],[1018,520]],[[520,422],[542,404]],[[575,458],[575,471]],[[596,473],[596,480.3]],[[277,546],[277,593]],[[148,508],[124,532]],[[1101,678],[1127,678]],[[388,618],[417,618]],
  [[969,412],[969,464]],[[845,476],[882,512]],[[1128,673],[1130,624]],[[1311,400],[1340,429]],
- [[380,391],[446,409]],[[473,411],[513,369]],[[768,679],[808,679]],[[886,286],[930,286]],
+ [[440,291.65],[481,291.65]],[[420.9,331.2],[480.3,360.71]],[[768,679],[808,679]],[[886,286],[930,286]],
  [[835,446],[923,446]],[[927,358],[961,358]],[[969,553],[969,608]],[[620,476],[620,534]]];
 // Flights run from low to high. A short flat landing between flights keeps
 // the stair profile, its ground cut, the balustrades and the walk height aligned.
@@ -127,7 +127,7 @@ function buildHeightField(){
  const ridge=(x,z,cx,cz,rx,rz)=>grade(1-((x-cx)/rx)**2-((z-cz)/rz)**2);
  for(let v=0;v<h;v++)for(let u=0;u<w;u++){
   const x=X+step*u,z=Z+step*v,i=v*w+u,k=contours[ids[i]-1],r=rail[i],b=bank[i];
-  if(!k||k==='islet')continue;
+  if(!k)continue;
   const bay=bayY-ground;
   let rise=0;
   // Streets in the five middle districts sit on continuous podiums. They open
@@ -142,7 +142,8 @@ function buildHeightField(){
   }else if(k==='G'){
    rise=bay*fade(x,467,527,793,867)*fade(z,250,288,452,483);
    rise*=ramp(512,584,x);
-   rise=max(rise,6.5*ridge(x,z,541,326,91,72))
+   rise=max(rise,6.5*ridge(x,z,541,326,91,72));
+   if(x>453&&x<511&&z>359&&z<412)rise=max(rise,1.31*ridge(x,z,481,386,26,19))
   }else if(k==='D'){
    rise=bay*fade(x,402,476,739,801)*fade(z,501,561,713,765);
    rise*=ramp(552,603,z+max(0,x-484)*.94)

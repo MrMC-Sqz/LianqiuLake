@@ -37,6 +37,7 @@ const uprightViews={
  4:[1186,46,615,943,11,534],
  17:[545,12,498,517,8.94,423],
  24:[300,11,614,390,12,539],
+ 25:[452,142,485,452,2,352],
  19:[351,47,432,735,9,478]
 };
 function nearView(p,view){return abs(p.x-view[0])<1&&abs(p.z-view[2])<1}
@@ -118,6 +119,7 @@ function go(i){
  if(i===19)zoomFov=portrait?54:35;
  if(i===3||i===17)zoomFov=portrait?49:cam.aspect<1.32?43:34;
  if(i===24)zoomFov=portrait?53:cam.aspect<1.32?42:31;
+ if(i===25)zoomFov=portrait?73:cam.aspect<1.32?64:53;
  updatePlace();drawMaps();compass()
 }
 function resetWorld(){
@@ -395,7 +397,7 @@ window.addEventListener('resize',resize);resize();
 // A shared ride link starts the lead set at a particular platform. Keep
 // the second one half a circuit away, with its own next stop and dwell.
 function followStationLink(){
- const shore={'#shell':3,'#bean':17,'#white':24}[location.hash.toLowerCase()];
+ const shore={'#shell':3,'#bean':17,'#white':24,'#fg':25}[location.hash.toLowerCase()];
  if(shore!==undefined){
   $('manual').close();$('guide').close();go(shore);daylight(0);return true
  }

@@ -81,7 +81,7 @@ function foldedHall(){
  footprints.push({poly:p,col:'#f8f4e9'});polyBlock(p,0,17.5);
  const eaves=[12.3,14.1,12.7,15.2,12.8,14.5,12,13.5];
  const outer=p.map(([x,z],i)=>[358+(x-358)*1.047,eaves[i],366+(z-366)*1.111]);
- const ridge=[[332,15.4,368],[351,18.65,362],[372,16.45,367],[383,17.81,359]];
+ const ridge=[[332,15.4,368],[351,18.65,362],[372,16.45,367],[377,17.81,365]];
  const face=(a,b,c,k)=>{
   surface([...a,...b,...c],[0,1,2],[0xfaf9f3,0xe2e7e9,0xc7d0d8,0xffffff][k%4],solid);
   bar(a,b,.121,.14,ivory);bar(a,c,.113,.139,ivory)
@@ -107,6 +107,30 @@ function foldedHall(){
  outline(p,ground+.26,.59,.56,limestone,paving)
 }
 foldedHall();
+
+// The pale quay under the F8 windows ends in two short returns over water.
+function foldedQuay(){
+ const y=2.517;
+ function slab(x,X,z,Z){
+  const w=X-x,d=Z-z;
+  box((x+X)/2,y-.27,(z+Z)/2,w,.54,d,0xe4d8bf,paving);
+  gardenDeck((x+X)/2,(z+Z)/2,w,d,()=>y);
+  registerBridge([x,(z+Z)/2],[X,(z+Z)/2],d,y);
+  bar([x,y-.14,Z],[X,y-.14,Z],.089,.106,ivory,trimLight,false)
+ }
+ slab(312,371,400.1,403.4);
+ for(const x of [314.4,368.6]){
+  slab(x-2.4,x+2.4,403.4,408.6);
+  for(const s of [-1,1]){
+   cyl(x+s*1.73,1.04,407.76,.35,2.65,limestone);
+   edgeRail([x+s*2.26,403.25],[x+s*2.26,408.45],y,1,bronze,1.81)
+  }
+  edgeRail([x-2.25,408.45],[x+2.25,408.45],y,1,bronze,1.6)
+ }
+ edgeRail([316.66,403.25],[366.34,403.25],y,1,bronze,2.1);
+ for(let x=318;x<=364;x+=4)bar([x,y+.006,400.1],[x,y+.006,403.37],.018,.008,0xb1a594,solid,false)
+}
+foldedQuay();
 
 // A paved walk, two rows of lawn panels and a cross axis through the square.
 // The paving and planter edges use the same triangles as foot contact.

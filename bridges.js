@@ -186,3 +186,48 @@ function rainbowCrossing(){
  function archAcross(t,s){return absolute(mix(z0,z1,t),s*(5.23-2.29*sin(PI*t)),.49+25.15*4*t*(1-t))}
 }
 moonCrossing();rainbowCrossing();goldCrossing();
+
+// Two short crossings over the F–G inlet. The lakeside walk follows the
+// oblique alignment of the railway. Both decks stay low at the landings.
+function canalSpan(a,b,width,rise){
+ const len=pathDistance(a,b),dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len;
+ const half=width/2,n=Math.ceil(len/1.45);
+ const level=t=>ground+.106+rise*sin(t*PI)**2;
+ const at=(t,v,h=0)=>[mix(a[0],b[0],t)-v*dz,level(t)+h,mix(a[1],b[1],t)+v*dx];
+ const steps=Array.from({length:n+1},(_,i)=>i/n);
+ const band=(v,w,h,col,mat)=>ribbon(steps.map(t=>[at(t,v,h),at(t,w,h)]),col,mat);
+ registerBridge(a,b,width,level(0));
+ gardenDeck((a[0]+b[0])/2,(a[1]+b[1])/2,abs(a[0]-b[0])+width,abs(a[1]-b[1])+width,(x,z)=>{
+  const t=((x-a[0])*dx+(z-a[1])*dz)/len;
+  if(t>=0&&t<=1&&abs((z-a[1])*dx-(x-a[0])*dz)<=half)return level(t)
+ });
+ band(-half,half,0,0xe6dac5,paving);
+ const bottom=t=>-.48-.65*(2*t-1)**4;
+ ribbon(steps.map(t=>[at(t,half,bottom(t)),at(t,-half,bottom(t))]),0xadab9d,solid);
+ for(const s of [-1,1]){
+  const v=s*(half-.17);
+  ribbon(steps.map(t=>[at(t,s*half,0),at(t,s*half,bottom(t))]),whiteBridge,solid);
+  band(v-s*.27,v-s*.33,.007,0x918877,metal);
+  const rail=[[0,-.07],[1,-.07],[1,.07],[0,.07]].map(([t,d])=>{
+   const [x,,z]=at(t,v+d);return [x,z]
+  });
+  polyBlock(rail,level(0)-.3,level(.5)+1.08);
+  ribbon(steps.map(t=>[at(t,v,.18),at(t,v,1.02)]),0xb7d2d1,safetyGlass,false);
+  for(let i=0;i<=n;i++){
+   const t=i/n;
+   bar(at(t,v),at(t,v,1.085),.067,.068,0x69635d,metal,false);
+   if(!i)continue;
+   for(const [side,h,w,d,col,m] of [[v,.075,.34,.15,whiteBridge,solid],[v,1.08,.11,.08,0x926747,metal],[v,.22,.05,.05,0x7e7364,metal],[s*half,-.16,.04,.048,0xffdfa6,trimLight]]){
+    bar(at(t-1/n,side,h),at(t,side,h),w,d,col,m,false)
+   }
+  }
+ }
+ for(let i=1;i<n;i++)bar(at(i/n,-half+.52,.004),at(i/n,half-.52,.004),.02,.008,0xb3a797,solid,false);
+ for(const t of [.094,.906]){
+  const h=level(t)-.3;
+  bar(at(t,-half+.21,-h/2-.42),at(t,half-.21,-h/2-.42),1.05,h+.32,0xb2ac9c,paving);
+  bar(at(t,-half+.08,-.68),at(t,half-.08,-.68),1.54,.37,whiteBridge)
+ }
+}
+canalSpan([447.65,291.65],[472.12,291.65],8.04,.38);
+canalSpan([435.6,338.65],[459.21,351.25],4.9,.56);

@@ -1,14 +1,5 @@
 'use strict';
 const trunk=new T.CylinderGeometry(.49,1,1,7),bushGeom=new T.IcosahedronGeometry(1,1);
-function onWalk(x,z,gap){
- const edges=pathCells.get(floor(x/12)*200+floor(z/12));
- if(!edges)return false;
- return edges.some(e=>{
-  const u=x-e.x,v=z-e.z,t=clamp((u*e.dx+v*e.dz)*e.inv,0,1);
-  const dx=u-t*e.dx,dz=v-t*e.dz,d=e.walk.w*.5+gap;
-  return dx*dx+dz*dz<d*d
- })
-}
 const foliage=[0x77872d,0x799540,0x8c9d31,0xb1b13c,0x527c3e,0x466827,0x466c39,0xa5a32b,0xd69825,0xd76328];
 function aboveBridge(x,z,margin=0){
  const b=crossings[2];
@@ -21,7 +12,7 @@ function tree(x,z,height=7.8,tone=pick(foliage),far=false,forced=''){
  const y=hillAt(x,z)+.012,zone=regionAt(x,z);
  const island=x>340&&x<440&&z>487&&z<592;
  if(far&&abs(x-1249)<18&&abs(z-362)<15)return;
- if(!far&&!forced&&(island||hypot(x-1031,z-520)<24.4))return;
+ if(!far&&!forced&&(island||(x>407&&x<515&&z>320&&z<415)||hypot(x-1031,z-520)<24.4))return;
  const woodland=zone==='E'||(zone==='F'&&z<348);
  const rail=!far&&nearTrack(x,z,13.8);
  const waterside=!far&&x>171&&z>382&&z<647&&
@@ -518,7 +509,7 @@ function islandGarden(){
  const rand=plantRandom(4231);
  // The lawn continues down to the water between the two causeway returns.
  // The bank's mesh and the walking height share the very same cross section.
- const bank=islands[4][0].slice(15,37);
+ const bank=districts[contours.indexOf('D')].loops[0].slice(15,37);
  const out=(i,t)=>{
   const [x,z]=bank[i],f=1+t*min(1,.18+min(i,bank.length-1-i)*.41);
   return [392+(x-392)*f,540+(z-540)*f]
@@ -563,18 +554,21 @@ function islandGarden(){
   }
  }
  function bankLevel(x,z){
-  if(hypot(x-392,z-540)<34)return;
-  for(const [[a,h,b],[u,H,v],[l,K,m]] of triangles){
-   const det=(u-a)*(m-b)-(l-a)*(v-b);
-   const p=((x-a)*(m-b)-(z-b)*(l-a))/det;
-   if(p<0||p>1)continue;
-   const q=((u-a)*(z-b)-(v-b)*(x-a))/det;
-   if(q<0||p+q>1)continue;
-   const y=h+p*(H-h)+q*(K-h);
-   if(y>.23)return y
-  }
+  if(hypot(x-392,z-540)>=34)return bankSurface(triangles,x,z)
  }
  gardenDeck(392,540,126,126,bankLevel)
+}
+function bankSurface(triangles,x,z){
+ for(const [[a,h,b],[u,H,v],[l,K,m]] of triangles){
+  const det=(u-a)*(m-b)-(l-a)*(v-b);
+  if(abs(det)<1e-8)continue;
+  const p=((x-a)*(m-b)-(z-b)*(l-a))/det;
+  if(p<0||p>1)continue;
+  const q=((u-a)*(z-b)-(v-b)*(x-a))/det;
+  if(q<0||p+q>1)continue;
+  const y=h+p*(H-h)+q*(K-h);
+  if(y>.23)return y
+ }
 }
 
 // Station offsets follow the alignment. Positive offsets face the water.
@@ -736,3 +730,54 @@ function lawnEdges(){
  }
 }
 const showBlades=lawnEdges();
+
+// At the mouth of the F–G canal the concrete edges give way to two short
+// grassy banks. Only the outer edges descend. The inner paths stay level.
+function inletGarden(){
+ const rand=plantRandom(12077);
+ for(const [x,z,h,kind] of [
+  [403,358,7.8,'spreading'],[408,345,6.5,'sapling'],[413,373,6.6,'avenue'],
+  [416.5,370.5,5.3,'sapling'],[416.9,355,7.3,'spreading'],[423.6,342.1,5.6,'sapling'],
+  [415.8,360.4,5.6,'sapling'],[475.7,394.1,4.9,'sapling'],[464.8,382.4,6.4,'spreading'],[466.9,374.8,4.8,'sapling'],[483.6,386.8,5.3,'sapling'],[479.1,383,6.3,'spreading'],
+  [490.9,386.5,6.5,'sapling'],[497.7,400.4,5.8,'willow'],[501.8,397.8,4.5,'sapling'],
+  [483,372.4,4.2,'sapling'],[494,375.6,5.7,'avenue'],[502,382.2,6.7,'spreading'],
+  [506.4,387.5,5.1,'sapling'],[491.3,343,5.5,'sapling'],[487.2,339.5,7.4,'avenue']
+ ]){
+  if(!landHere(x,z)||nearTrack(x,z,3.48)||obstructed(x,hillAt(x,z)+1,z,1.45))continue;
+  if(treePlan.some(([a,b])=>hypot(x-a,z-b)<3.9))continue;
+  if(!tree(x,z,h,0,false,kind))continue;
+  for(let j=0;j<8;j++){
+   const a=rand(0,TAU),r=rand(.6,1.94),u=x+cos(a)*r,v=z+sin(a)*r;
+   if(landHere(u,v)&&!onWalk(u,v,.53))tuft(u,hillAt(u,v)-.03,v,rand(.41,.95))
+  }
+ }
+ function slope(zone,start,end,reach){
+  const loop=districts[contours.indexOf(zone)].loops[0];
+  const first=loop.findIndex(([x,z])=>z===start),last=loop.findIndex(([x,z])=>z===end);
+  const rows=[],triangles=[];
+  for(let i=first;i<=last;i++){
+   const [x,z]=loop[i],a=loop[i-1],b=loop[i+1],d=pathDistance(a,b);
+   const at=(u,y)=>[x+u*(b[1]-a[1])/d,y,z-u*(b[0]-a[0])/d];
+   const extent=1.1+reach*min(1,.54*min(i-first,last-i))*(1+.13*cos(i*1.4));
+   rows.push([at(-1.68,ground-.005),at(-.41,ground+.131),at(.52,ground+.113),at(.47*extent+.36,1.86),at(extent,-.23)])
+  }
+  for(let j=0;j<4;j++)ribbon(rows.map(row=>[row[j],row[j+1]]),0x789548,grass);
+  for(let i=1;i<rows.length;i++){
+   const a=rows[i-1],b=rows[i];
+   for(let j=0;j<4;j++)triangles.push([a[j],a[j+1],b[j]],[b[j],a[j+1],b[j+1]]);
+   if(i%3===1)continue;
+   for(let j=0;j<22;j++){
+    const f=rand(0,1),r=rand(.6,.97);
+    const pos=k=>mix(mix(a[3][k],b[3][k],f),mix(a[4][k],b[4][k],f),r);
+    const x=pos(0),z=pos(2),y=bankSurface(triangles,x,z);
+    if(y!==undefined)tuft(x,y-.06,z,rand(.71,1.72))
+   }
+  }
+  for(const row of [rows[0],rows.at(-1)])ribbon(row.map(([x,y,z])=>[[x,y,z],[x,-.25,z]]),0x777d50,solid);
+  const [l,t,r,b]=bounds(rows.flat().map(([x,,z])=>[x,z]));
+  gardenDeck((l+r)/2,(b+t)/2,r-l,b-t,(x,z)=>bankSurface(triangles,x,z))
+ }
+ slope('F',346.8,400.7,3.35);
+ slope('G',407.9,355.5,4.52)
+}
+inletGarden();

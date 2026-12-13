@@ -61,6 +61,15 @@ function promenade(points,w,col=0xd7cdba,dy=.032,upper=false,deck=false){
  }
  return curve
 }
+function onWalk(x,z,gap){
+ const edges=pathCells.get(floor(x/12)*200+floor(z/12));
+ if(!edges)return false;
+ return edges.some(e=>{
+  const u=x-e.x,v=z-e.z,t=clamp((u*e.dx+v*e.dz)*e.inv,0,1);
+  const dx=u-t*e.dx,dz=v-t*e.dz,d=e.walk.w*.5+gap;
+  return dx*dx+dz*dz<d*d
+ })
+}
 function avenue(points,w=4.3,col=0xd7cdba,dy=.032,upper=false){
  for(let i=1;i<points.length;i++)streets.push([points[i-1],points[i],w,col]);
  promenade(points,w,col,dy,upper)
