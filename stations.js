@@ -11,7 +11,7 @@ const stationPlans={
  中央站:{style:'central',back:8.62,upper:8.36,exit:7.46,link:16.2,width:5.68,run:[-6.47,1,6.39],destination:'C5 前庭',wall:0xe2d4bc,frame:0x685341},
  彩虹桥站:{style:'college',back:8.6,upper:8.92,exit:3.36,link:23.8,width:4.34,run:[-10.24,1,6.27],frontExit:true,destination:'桥面与学院',wall:0xd08755,frame:0x744931},
  春笋站:{style:'forest',back:11.65,wall:0xab5732,frame:0x593223},
- 广场站:{style:'square',back:11.8,upper:7.48,exit:-6.46,destination:'广场出口',wall:0xa95240,frame:0x3a4d4a},
+ 广场站:{style:'square',trackSide:-1,back:11.8,upper:7.48,exit:-6.46,destination:'广场出口',wall:0xa95240,frame:0x3a4d4a},
  红豆站:{style:'urban',back:8.55,upper:8.72,exit:-8.42,link:23.8,width:4.8,run:[6.25,-1,6.14],destination:'G15 街角',wall:0xd29971,frame:0x854830},
  贝壳站:{style:'shell',back:7.73,upper:8.54,exit:6.94,link:23.8,width:3.92,run:[-7.39,1,5.8],trackSide:-1,destination:'H 区连廊',wall:0xf1ede0,frame:0x596464}
 };
@@ -144,7 +144,7 @@ function stationHall(st){
  for(const [base,ceiling] of floors){
   const H=ceiling-base,M=(base+ceiling)/2;
   const pier=(u,v,w,d)=>{
-   part(u,M,v,w,H,d,wall,stone,true);
+   part(u,M,v,w,H,d,style==='square'&&base===y?0xe7dac5:wall,style==='square'&&base===y?solid:stone,true);
    part(u,base+.23,v,w+.11,.46,d+.11,limestone,paving);
    part(u,ceiling-.28,v,w+.16,.23,d+.17,accent);
    part(u,ceiling-.105,v,w+.26,.12,d+.23,accent)
@@ -153,8 +153,13 @@ function stationHall(st){
   function bay(a,b,v,open,outer){
    const w=b-a,u=(a+b)/2,sgn=outer?1:-1,h=open?2.64:.46;
    if(outer&&style==='square'&&base===y){
-    part(u,M,v,w,H,.26,0xa75645,masonry,true);
-    part(u,base+.29,v-.08,w,.58,.27,limestone,paving);
+    part(u,M,v,w,H,.26,0xefe1cd,solid,true);
+    part(u,base+.18,v-.08,w,.36,.27,0x413632,paving);
+    for(const U of [-8.7,8.7]){
+     part(U,M+.08,v-.211,2.01,1.45,.08,0x624f3a);
+     part(U,M+.08,v-.264,1.84,1.28,.033,0x5e716d);
+     part(U,M-.16,v-.29,1.79,.69,.012,0x86725b)
+    }
     part(u,ceiling-.28,v-.13,w,.18,.29,ivory);
     for(let x=-10.86;x<=11;x+=2.71){
      part(x,M,v-.147,.241,H,.162,ivory,paving);

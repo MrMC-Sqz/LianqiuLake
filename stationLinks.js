@@ -254,7 +254,7 @@ function stationSetting(st){
 }
 function railGallery(st){
  const {style,part,at,beam,top,front}=st;
- const central=style==='central',y=central?top-.31:st.upper+.12,v=central?-3.26:-3.38;
+ const central=style==='central',y=central?top-.31:st.upper+.12,v=central?-6.05:-3.38;
  const n=central?7:6,w=central?36.05:29.86,off=central?.12:0;
  const tone=central?0xe3d4ba:0xece3d0,border=central?0x937450:0x7f5141;
  // Tall, rectangular lake openings with transoms and inset lights at C.

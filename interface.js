@@ -34,7 +34,7 @@ function updateMode(){
  $('rideCam').hidden=mode!=='ride';$('stick').hidden=mode==='ride';$('altitude').hidden=mode!=='fly';
  $('otherTrain').hidden=mode!=='ride';
  $('otherTrain').innerHTML=icon('ride')+'换乘 0'+(2-rideIndex)+' 号';
- $('rideCam').innerHTML=icon('view')+(chase?'切至前排':'跟车视角');
+ $('rideCam').innerHTML=icon('view')+(chase?'切至前排':windowSide===1?'看左侧窗':windowSide===-1?'跟车视角':'看右侧窗');
  const keys=seq=>'<div>'+seq.split(' ').map(k=>'<kbd>'+k+'</kbd>').join('')+'</div>';
  $('keys').innerHTML=(mode==='ride'?keys('C')+'<span>切换视角</span>':keys('W A S D')+'<span>移动</span>')+
  '<div>'+icon('mouse')+'</div><span>'+(document.pointerLockElement?'转向':'拖动视角')+'</span>'+
@@ -92,14 +92,14 @@ const places=[
  ['C 经典轴线',962,692,[1152,101,575,921,8,641],'fly'],
  ['D 大学院落',616,676,[756,151,455,598,4,616],'fly'],
  ['E 森林小镇',242,658,[419,113,544,244,9,661],'fly'],
- ['F 广场小镇',258,375,[443,120,454,258,8,363],'fly'],
+ ['F 广场小镇',258,375,[376,103,523,252,9,387],'fly'],
  ['G 城市街区',660,337,[677,131,559,672,5,382],'fly'],
  ['H 湖岸街区',884,459,[1072,98,641,932,5,513],'fly'],
  ['全园俯瞰',822,507,[822,766,507,822,1,506],'fly'],
  ['水镇漫步',1169,636,[1131,4.2,622,1152,5,619],'walk'],
  ['钟楼庭院',1004,374,[1018,hillAt(1018,406)+1.72,406,1032,46,350],'walk'],
  ['红豆厅',505,423,[464,11.2,473,517,7.5,423],'fly'],
- ['拱桥',967,582,[969,4.22,606,969,6,544],'walk'],
+ ['拱桥',967,582,[978,10.62,616,968,7.8,538],'walk'],
  ['三桥远眺',377,491,[351,47,432,735,3,520],'fly'],
  ['西坡登高',929,310,[956,4.12,338,1017,30,338],'walk'],
  ['阶梯花园',1171,374,[1119.5,23.08,405,1119.5,11,448],'walk'],
@@ -258,7 +258,7 @@ function updatePlace(){
  const {x,z,y}=cam.position;
  const district={A:'山顶聚落',B:'江南水镇',C:'经典轴线',D:'大学院落',E:'森林小镇',F:'广场小镇',G:'城市街区',H:'湖岸街区',islet:'湖心小岛'}[regionAt(x,z)]||'练秋湖畔';
  const slopeView=mode==='walk'&&lastPOI>=20&&((lastPOI===20&&abs(z-338)<4&&x>=953&&x<=1014)||(lastPOI===21&&abs(x-1119.5)<4&&z>=403&&z<=443)||(lastPOI===22&&abs(x-218)<8&&z>=555&&z<613)||(lastPOI===23&&abs(z-543)<5&&x>=1244&&x<=1285));
- const name=stationStatus()||(slopeView?places[lastPOI][0]:mode!=='ride'&&lastPOI>=0&&lastPOI!==14&&places[lastPOI][3]&&cam.position.distanceTo(V(...(cam.aspect<.91&&uprightViews[lastPOI]||places[lastPOI][3]).slice(0,3)))<2?places[lastPOI][0]:mode==='ride'?'0'+(rideIndex+1)+' · '+(riding().hold>0?'已到 ':'前往 ')+stops[riding().idx].name:y>360?'园区全景':abs(x-969)<6&&abs(z-581)<32?'拱桥':abs(x-crossings[0].atZ(z).x)<5&&z>=453&&z<=532.8&&y>8?'月亮桥':abs(x-crossings[1].atZ(z).x)<6&&z>456&&z<593&&y>=10?'彩虹桥':abs(x-517)<32&&abs(z-423)<16?'红豆厅':abs(x-1031)<26&&abs(z-520)<24?'贝壳厅':abs(x-1123)<45&&abs(z-441)<13?'临湖长廊':onLake(x,z)?'练秋湖':district);
+ const name=stationStatus()||(slopeView?places[lastPOI][0]:mode!=='ride'&&lastPOI>=0&&lastPOI!==14&&places[lastPOI][3]&&cam.position.distanceTo(V(...(cam.aspect<.91&&uprightViews[lastPOI]||places[lastPOI][3]).slice(0,3)))<2?places[lastPOI][0]:mode==='ride'?'0'+(rideIndex+1)+' · '+(riding().hold>0?'已到 ':'前往 ')+stops[riding().idx].name:y>360?'园区全景':abs(x-crossings[2].atZ(z).x)<5&&z>=553&&z<=648&&y>crossings[2].atZ(z).y?'拱桥':abs(x-crossings[0].atZ(z).x)<5&&z>=453&&z<=532.8&&y>8?'月亮桥':abs(x-crossings[1].atZ(z).x)<6&&z>456&&z<593&&y>=10?'彩虹桥':abs(x-517)<32&&abs(z-423)<16?'红豆厅':abs(x-1031)<26&&abs(z-520)<24?'贝壳厅':abs(x-1123)<45&&abs(z-441)<13?'临湖长廊':onLake(x,z)?'练秋湖':district);
  if($('where').textContent!==name)$('where').textContent=name;
  const gauge=$('gradeInfo');
  gauge.hidden=mode!=='walk';

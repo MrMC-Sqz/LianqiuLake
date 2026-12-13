@@ -131,7 +131,18 @@ function stamp(g,m,color,x,y,z,w,h,d,rot=0,cast=true){
  if(typeof rot==='number')tmp.rotation.set(0,rot,0);else tmp.quaternion.copy(rot);
  tmp.updateMatrix();list.transforms.push(tmp.matrix.clone());list.colors.push(C(color))
 }
+// Keep independent vertex normals at folds and join only small, opaque,
+// static surfaces in the same sector. Transparent panes need depth sorting.
+const surfaceBatches=new Map();
 function bake(){
+ for(const {xyz,indices,colors,mat,cast} of surfaceBatches.values()){
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  g.setIndex(indices);g.computeVertexNormals();
+  mesh(g,0xffffff,mat,cast).material.vertexColors=true
+ }
+ surfaceBatches.clear();
  for(const {g,m,parent,transforms,colors,cast} of batch.values()){
   let mesh=new T.InstancedMesh(g,m,transforms.length);
   transforms.forEach((mat,i)=>{mesh.setMatrixAt(i,mat);mesh.setColorAt(i,colors[i])});
@@ -162,6 +173,19 @@ function mesh(geo,c,mat=solid,cast=true){
  const obj=new T.Mesh(geo,m);obj.castShadow=cast;obj.receiveShadow=true;parent.add(obj);return obj
 }
 function surface(vertices,indices,c,mat=solid,cast=true){
+ if(parent===scene&&!mat.transparent&&vertices.length>0&&vertices.length<=1800){
+  const key=[mat.id,cast,floor(vertices[0]/180),floor(vertices[2]/180)].join(':');
+  let batch=surfaceBatches.get(key);
+  if(!batch){
+   batch={xyz:[],indices:[],colors:[],mat,cast};
+   surfaceBatches.set(key,batch)
+  }
+  const offset=batch.xyz.length/3,color=C(c);
+  for(const i of indices)batch.indices.push(i+offset);
+  batch.xyz.push(...vertices);
+  for(let i=0;i<vertices.length;i+=3)batch.colors.push(color.r,color.g,color.b);
+  return
+ }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();
  return mesh(g,c,mat,cast)

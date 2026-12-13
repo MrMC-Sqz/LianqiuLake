@@ -8,7 +8,7 @@ function plazaEntrance(st){
  const level=(u,t)=>{
   const [x,,z]=at(u,0,t);
   const factor=clamp((25-abs(u))/11,0,1)*clamp((35.6-t)/8.2,0,1);
-  return mix(hillAt(x,z)+.021,y-.64,factor)
+  return mix(hillAt(x,z)+.078,y-.64+.085*ramp(18,24,t),factor)
  };
  st.forecourt=(u,t)=>t<17.95&&abs(u)<=13?y-descent(t):level(u,t);
  const mesh=(a,b,p,q,n,m,c,mat)=>skinGrid(n,m,(i,j)=>{

@@ -4,15 +4,15 @@ const stone=[0xe0c59f,0xeadbc4,0xd2b292,0xf1e6d4], brick=[0xbc6349,0xa05039,0x95
 const levels={
  A:[0,2,6,3,4,3,4,3,5,4],B:[0,4,4,4,4,3,3,5,7,4,6,6,5,2,3,3],
  C:[0,5,6,4,5,7,4],D:[0,5,5,6,6,6,6,2,4,4,4,6,5,3,4],
- E:[0,3,3,4,4,4,4,4,3,2,3,4,3],F:[0,4,5,4,4,5,4,5,2,4,5,5,4,4,4],
+ E:[0,3,3,4,4,4,4,4,3,2,3,4,3],F:[0,3,3,3,4,3,3,3,2,4,4,4,3,4,3],
  G:[0,4,4,5,6,5,3,6,5,6,6,5,6,7,6,3,5,5,5,4,3,5,4,5,2,4],
  H:[0,7,6,2,5,5,2,7]
 };
 const skin={
  A:' ppppppppp',B:' papbrpbrbabpppb',C:' bpbpbr',D:' pbbapabpbpbbpp',
- E:' bbrbpbbbrpbr',F:' abppbbrfbppabb',G:' brbrppprmbbmraprgbbpapmrp',H:' pbpbrmp'
+ E:' bbrbpbbbrpbr',F:' abbbbbpfppbpba',G:' brbrppprmbbmraprgbbpapmrp',H:' pbpbrmp'
 };
-const roofColors={A4:0xa53832,A6:0x80a9ca,A2:0xd8af79,E8:0x804639,E3:0x724537,B5:0x5b5053,B4:0x874232,G13:0xa74d42,F11:0x935344};
+const roofColors={A4:0xa53832,A6:0x80a9ca,A2:0xd8af79,E8:0x804639,E3:0x724537,B5:0x5b5053,B4:0x874232,G13:0xa74d42};
 function bulk(poly,y,h,tone,mat=solid){
  outline(poly,y+h/2,.24,h,tone,mat);
  shapeFloor(poly,y+h,tone,mat)
@@ -30,14 +30,14 @@ function hip(x,z,w,d,y,h,tone,rot=0){
 }
 function facade(id,poly,base,count,kind,tower=false){
  const [l,t,r,b]=bounds(poly),h=3.95*count,top=base+h;
- const arc=(kind==='a'&&id!=='D6')||['B1','D5','F1'].includes(id),horizontal=kind==='r'||id==='G2',warm=kind==='b',classic=kind==='p'||arc;
- const localColor={G1:0xc36c36,G25:0xecd7ba,G2:0x5b5143,G15:0xf4edef,D5:0xd99546,D6:0xad683f,H4:0xb76743,B1:0xeccfaa,C5:0xa65939};
+ const arc=(kind==='a'&&id!=='D6')||['B1','D5','F1'].includes(id),horizontal=kind==='r'||id==='G2'||id==='G22',warm=kind==='b',classic=kind==='p'||arc;
+ const localColor={G22:0x715735,F2:0xa55942,F3:0x964a3c,F4:0xac5039,F5:0x864632,F6:0x994f3e,F7:0xd9c8ae,F9:0xd9cabb,F10:0xf3e8d8,F11:0xaa5748,F12:0xe0cfb5,F13:0xece9de,F14:0xe1d6c3,G1:0xc36c36,G25:0xecd7ba,G2:0x5b5143,G15:0xf4edef,D5:0xd99546,D6:0xad683f,H4:0xb76743,B1:0xeccfaa,C5:0xa65939};
  const wall=localColor[id]|| (warm?pick(brick):horizontal?0x675343:classic?pick(stone):0x695e52);
- const trim=id==='G2'?0xe5ad53:id==='D5'?0xeebd77:warm?0xf0cfac:horizontal?0xc19c65:classic?0xffefd4:0xddc9ad;
+ const trim=(id==='G2'||id==='G22')?0xe5ad53:id==='D5'?0xeebd77:warm?0xf0cfac:horizontal?0xc19c65:classic?0xffefd4:0xddc9ad;
  const skinMat=warm?masonry:solid;
  const glazing=pick([0x36617a,0x384858,0x345065,0x396577]);
  const cap=roofColors[id];
- const deepPiers=['G25','C2','F10','H1','B1','A9','C5','D6'].includes(id);
+ const deepPiers=['G25','C2','F13','F7','F11','F9','F10','H1','B1','A9','C5','D6'].includes(id);
  polyBlock(poly,(tower?base:ground)-.52,top+1.02);
  if(!tower)footprints.push({poly,col:warm?'#c58361':horizontal?'#9e8b78':classic?'#e2d2b3':'#97a8ac'});
  shapeFloor(poly,top+.04,cap||pick([0x909f6a,0x90a266,0xb5ada1,0xc0b3a1]),cap?solid:grass);
@@ -200,7 +200,6 @@ function roofDetails(id,p,y){
   for(let [x,z] of hex(.59))rod([x,y+1.19,z],[cx,y+1.22,cz],.22,.22,ivory);
   outline(hex(.58),y+1.23,.39,.19,ivory);return
  }
- if(id==='F11')hip(293.5,374,49,26,y+.47,5.5,0x90402b);
  if(id==='E8'){
   hip(167,720,49,15,y+.47,3.75,0x774031,-PI/4);hip(195,718,44,14,y+.47,3.7,0x88432f,PI/4)
  }
@@ -219,15 +218,23 @@ function roofDetails(id,p,y){
   }
  }
 }
+function roundedBlock(x,z,w,d,r){
+ const p=[];
+ for(let i=0;i<4;i++)for(let k=0;k<5;k++){
+  const a=(i+k/4)*PI/2;
+  p.push([x+(i===0||i===3?1:-1)*(w/2-r)+r*cos(a),z+(i<2?1:-1)*(d/2-r)+r*sin(a)])
+ }
+ return p
+}
 function buildCampus(){
  const crowns={
   G2:[712,456,32,21,6,'r'],G8:[770,413,24,19,5,'m'],G18:[512,305,14,15,4,'m'],
   B7:[1205,696,15,17,3,'b'],B10:[1371,618,14,13,3,'r'],C2:[917.5,695,15,32,4,'b'],
   D8:[562,643,18,18,5,'p'],D11:[607,697,32,13,2,'m'],H7:[960,488,23,16,2,'r'],
-  F3:[196,415,25,18,2,'b'],C4:[1017,643,34,21,2,'m'],A9:[1032,349.55,12,12,6,'p']
+  C4:[1017,643,34,21,2,'m'],A9:[1032,349.55,12,12,6,'p']
  };
  for(const [id,poly] of Object.entries(plots)){
-  if(['H6','A1','G24','F8','H3','B13'].includes(id))continue;
+  if(id[0]==='F'||['H6','A1','G24','H3','B13'].includes(id))continue;
   if(id==='A2'){
    const y=facade(id,rectPoly(1119.5,358,77,24),summitY,6,'p');
    hip(1119.5,358,78,25,y+.47,4.2,0xdab78c);
@@ -260,10 +267,11 @@ function buildCampus(){
    box(1049.5,lower+.36,391,23,.59,10,0xe1cab2);
    const [x,z,w,d,f,k]=crowns[id];clockTower(x,z,facade(id,rectPoly(x,z,w,d),y+.07,f,k,true));continue
   }
-  const y=facade(id,poly,base,levels[group][num],skin[group][num]||'m');
+  const shell=id==='G2'?roundedBlock(713.7,456,44,25.3,5):poly;
+  const y=facade(id,shell,base,levels[group][num],skin[group][num]||'m');
   if(crowns[id]){
    const [x,z,w,d,f,k]=crowns[id];
-   const plan=rectPoly(x,z,w,d);
+   const plan=id==='G2'?roundedBlock(x,z,w,d,4.3):rectPoly(x,z,w,d);
    const top=facade(id,plan,y+.06,f,k,true);
    roofDetails(id,plan,top)
   }else roofDetails(id,poly,y)
@@ -284,12 +292,16 @@ function clockTower(x,z,y){
  box(x,y+4.76,z,11.7,.53,11.7,ivory)
 }
 function arcade(){
- const left=1084,n=11,span=6.7,x=left+n*span/2,z=444.6;
+ // Paving continues between the colonnade and the back wall.
+ box(1120.7,2.522,439.74,83.72,.153,12.03,0xe1d5c7,paving);
+ box(1120.7,2.615,435.79,83.72,.087,3.74,0xddcebc,paving);
+ const left=1084,n=11,span=6.7,x=left+n*span/2,z=445.92;
+ box(x,9.97,445.7,84,.57,2.65,ivory,paving);
  footprints.push({poly:plots.A1,col:'#cbc6ae'});
  // The roof garden sits above the panoramic dining room, with the train a level below.
  // Split each layer at its own opening to keep the path through the gallery clear.
  const galleryLayer=(y,w,h,d,tone,m)=>{
-  const left=x-w/2,right=x+w/2,back=z-5.1-d/2,front=back+d;
+  const left=x-w/2,right=x+w/2,back=439.5-d/2,front=back+d;
   const {west,east,north,south}=galleryOpening;
   const a=y>14?galleryOpening.roofWest:west;
   const piece=(l,r,b,f)=>{
@@ -302,10 +314,10 @@ function arcade(){
  galleryLayer(10.12,84,.67,13.2,ivory,paving);
  galleryLayer(12.32,83,4.05,12.94,0x648690,lakeGlass);
  galleryLayer(hillY-.15,84,.48,13.2,ivory,paving);
- for(let i=0;i<=56;i++)box(x-41.5+i*83/56,12.38,z+1.39,.052,4.05,.09,0x79878a,metal);
- for(let y of [10.34,hillY-.38])box(x,y,z+1.45,83.2,.14,.21,0x655442);
- box(x,10.5,z+1.43,82,.071,.14,cream,trimLight);
- for(let s of [-1,1])for(let k=0;k<=8;k++)box(x+s*41.53,12.38,z+1.39-k*1.57,.07,4.06,.048,slate);
+ for(let i=0;i<=56;i++)box(x-41.5+i*83/56,12.38,445.99,.052,4.05,.09,0x79878a,metal);
+ for(let y of [10.34,hillY-.38])box(x,y,446.05,83.2,.14,.21,0x655442);
+ box(x,10.5,446.03,82,.071,.14,cream,trimLight);
+ for(let s of [-1,1])for(let k=0;k<=8;k++)box(x+s*41.53,12.38,445.99-k*1.57,.07,4.06,.048,slate);
  for(let [a,b] of [[[1079,445.6],[1162.7,445.6]],[[1079,445.6],[1079,434.4]],[[1162.7,445.6],[1162.7,434.4]]]){
   const A=[a[0],hillY+.42,a[1]],B=[b[0],hillY+.42,b[1]];
   bar(A,B,.51,.68,ivory);edgeRail(a,b,hillY+.76,.52,bronze,2.1)
@@ -344,36 +356,6 @@ function arcade(){
   if(j%3===1)box(u,4.46,433.86,3.5,.073,.08,cream,trimLight)
  }
 }
-// The folded, multi-peak canopy is separate from the plaza's brick blocks.
-function plazaHall(){
- const p=plots.F8;
- footprints.push({poly:p,col:'#fff4dd'});polyBlock(p,0,16);
- outline(p,ground+.16,.48,.32,0xc6b291,paving);
- // The folded roof is carried out to the front glass rather than peaking over a flat box.
- const front=[[319,379],[336,391],[354,390],[371,389],[387,388],[400,361]];
- const back=[[324,358],[337,356],[352,354],[369,352],[381,350],[400,361]];
- for(let i=0;i<5;i++){
-  const [x,z]=front[i],[X,Z]=front[i+1];
-  const a=[x,11.94,z],b=[X,11.94,Z],peak=[mix(x,X,.5),16.24+(i%2)*.73,mix(z,Z,.5)];
-  const c=[back[i][0],15.21,back[i][1]],d=[back[i+1][0],15.21,back[i+1][1]];
-  surface([...a,...peak,...c,...b,...d],[0,1,2,1,4,2,1,3,4],0xf1f1ef,metal);
-  const contour=k=>[mix(x,X,k),mix(11.94,peak[1],1-abs(k*2-1)),mix(z,Z,k)];
-  skinGrid(2,1,(u,v)=>{const p=contour(u);return [p[0],mix(ground,p[1],v),p[2]]},0x38536e,lakeGlass);
-  for(let j=0;j<9;j++){
-   const q=contour(j/9);
-   rod([q[0],ground,q[2]],q,j?.095:.38,j?.095:.38,j?0xb9c5cc:ivory)
-  }
-  for(let h of [5.76,9.4])bar([x,h,z],[X,h,Z],.11,.086,0x655849);
-  for(const B of [a,b]){
-   bar(peak,B,.62,.56,ivory);bar(peak,[B[0],B[1]-.48,B[2]],.24,.11,cream,trimLight)
-  }
-  for(const [A,B] of i===0?[[a,c],[c,d]]:[[c,d]]){
-   bar(A,B,.22,.24,ivory);
-   ribbon([[A,[A[0],ground,A[2]]],[B,[B[0],ground,B[2]]]],0x5a7888,lakeGlass);
-   for(let k=0;k<=8;k++)rod([mix(A[0],B[0],k/8),ground,mix(A[2],B[2],k/8)],[mix(A[0],B[0],k/8),mix(A[1],B[1],k/8),mix(A[2],B[2],k/8)],.11,.11,ivory)
-  }
- }
-}
 function quay(){
  beanHall();
  // Faceted glass lanterns and a copper dome on the axial buildings.
@@ -387,15 +369,15 @@ function quay(){
   cyl(X,Y+R*.84,Z,.12,2.45,gilt)
  }
 }
-buildCampus();arcade();pavilion();plazaHall();quay();
+buildCampus();arcade();pavilion();quay();
 
 // Western waterside halls, the low island cluster and roof structures.
 function waterfront(){
  // Island pavilions, a belvedere and the taller pale arcaded hall.
- for(let [x,z,w,d,a] of [[374,533,37,10,.72],[386,549,40,11,.72],[397,564,32,9,.72],[410,518,22,10,-.78]]){
+ for(let [x,z,w,d,a] of [[374,533,37,10,.72],[386,549,40,11,.72],[410,518,22,10,-.78]]){
   const tower=x===374;
   const p=rectPoly(x,z,w,d,a),y=facade('garden',p,ground,tower?3:2,'p');
-  hip(x,z,w+.8,d+.7,y+.35,2.87,tower?0xc8b693:0x9f4534,a);
+  hip(x,z,w+.8,d+.7,y+.35,2.87,tower?0x9f503e:0x9f4534,a);
   for(let side of [-1,1])for(let j=-5;j<=5;j++){
    const u=j*w/11,X=x+u*cos(a)+side*(d/2+.89)*sin(a),Z=z-u*sin(a)+side*(d/2+.89)*cos(a);
    cyl(X,ground+(y-ground)/2,Z,.259,y-ground,ivory);
@@ -405,8 +387,8 @@ function waterfront(){
    facade('spire',rectPoly(x,z,8,8,a),y,2,'a',true);
    hip(x,z,9,9,y+8.16,2.8,0x937954,a);
    cyl(x,y+11.34,z,1.36,2.1,ivory);
-   rod([x,y+12,z],[x,y+21,z],.82,.82,0x92723a,metal,new T.ConeGeometry(1,1,12));
-   ball(x,y+21.29,z,.37,.48,.37,gilt,metal)
+   rod([x,y+12,z],[x,y+27,z],.94,.94,0x92723a,metal,new T.ConeGeometry(1,1,12));
+   ball(x,y+27.29,z,.37,.48,.37,gilt,metal)
   }
  }
  // Sloping glass lanterns mark the academic courtyard.
@@ -420,7 +402,7 @@ function waterfront(){
  }
  // Roof gardens and inset lanterns vary with the length and orientation of each wing.
  for(let [id,p] of Object.entries(plots)){
-  if(id[0]==='A'||['B2','B13','D5','H3','F8','G24','H6','G15','B15','G2','F3','H7','G8','G18','D8','C4','C2','B10','B7','D11'].includes(id)||roofColors[id])continue;
+  if(id[0]==='A'||id[0]==='F'||['B2','B13','D5','H3','F8','G24','H6','G15','B15','G2','F3','H7','G8','G18','D8','C4','C2','B10','B7','D11'].includes(id)||roofColors[id])continue;
   const height=siteLevel[id]+levels[id[0]][+id.slice(1)]*3.95;
   let placed=[];
   p.forEach(([x,z],i)=>{
@@ -430,7 +412,7 @@ function waterfront(){
    if(placed.some(([u,v])=>hypot(cx-u,cz-v)<w*.65))return;
    if(!rectPoly(cx,cz,w+3,11,a).every(([u,v])=>contains(p,u,v)))return;
    placed.push([cx,cz]);
-   if(id[0]==='E'||id[0]==='F'&&i%2){
+   if(id[0]==='E'){
     hip(cx,cz,w+3,11,height+.23,2.31,0x6c564b,a);return
    }
    const panel=(u,v,h,W,D,H,c,mat=solid)=>box(cx+u*cos(a)+v*sin(a),height+h,cz-u*sin(a)+v*cos(a),W,H,D,c,mat,a);
@@ -481,11 +463,17 @@ function riverHouse(){
  slab(-8.75,10.19,-.61,11.52,.38,8.05,ivory);
  for(let i=-14;i<=14;i++)if(abs(i)>4)slab(i,6.41,2.56,.057,7.57,.114,iron);
  for(let j=0;j<20;j++){
-  const q=-9-j*.34,h=2.68+j*.171;
-  slab(q,h,4.26,.352,.32,1.7,0xd0c29b,paving)
+  const q=-7.72-j*.45,h=2.68+j*.181;
+  slab(q,h,4.41,.46,.32,2.04,0xd0c29b,paving)
  }
- bar(at(-9,2.81,5.2),at(-15.75,6.14,5.2),.29,.51,ivory);
- bar(at(-9,3.88,5.2),at(-15.75,7.21,5.2),.061,.061,iron);
+ bar(at(-7.72,2.81,5.46),at(-16.4,6.35,5.46),.29,.58,ivory);
+ bar(at(-7.72,3.88,5.46),at(-16.4,7.42,5.46),.061,.061,iron);
+ for(let j=0;j<9;j++)slab(-7.79-j*1.07,3.34+j*.432,5.46,.058,1.09,.058,iron);
+ for(const u of [-12.1,2.2,8.5,13.35]){
+  cyl(...at(u,11.45,2),.044,2.26,bronze);
+  skinGrid(10,1,(f,k)=>at(u+1.91*k*cos(TAU*f),12.87-.51*k,2+1.91*k*sin(TAU*f)),ivory);
+  cyl(...at(u,10.93,2),.68,.087,bronze)
+ }
  for(let h of [2.58,6.41,10.39])slab(0,h,3.95,30,.058,.07,cream,trimLight);
 }
 // The D7 entrance faces the western island. A planted rise wraps a glazed barrel vault.

@@ -104,17 +104,29 @@ function moonCrossing(){
  }
 }
 function goldCrossing(){
- const x=969;
- const {at,height,absolute}=bridge('拱桥',[[x,553],[x,608]],7.2,z=>2.48+2.06*smooth01(min(z-553,608-z)/14),champagne);
- const start=557.1,len=11.7;
+ // Continue over the track to the gap between C4 and C5.
+ const x=978,pts=Array.from({length:20},(_,i)=>[969+9*smooth01(i/9),553+5*i]);
+ const {at,height,absolute}=bridge('拱桥',pts,7.2,z=>2.48+6.42*smooth01((z-553)/45),champagne,true);
+ const start=558,len=15.75;
+ for(const z of [629,641]){
+  box(x,5.19,z,5.53,6.13,.95,limestone);
+  box(x,7.92,z,6.69,.46,1.28,ivory)
+ }
+ for(let s of [-1,1]){
+  const a=at(604,s*3.2,-.74),b=at(621,s*3.2,-.74);
+  bar(a,b,.46,.32,champagne,metal);
+  for(const z of [605,621])rod(absolute(z,s*3.19,2.37),at(z,s*3.19,-.7),.58,.67,champagne)
+ }
+ gradePath([978,646],[978,665],6.37,0xd9c5a9,paving,.071);
  for(let j=0;j<=4;j++){
   const a=start+j*len;
-  box(x,.16,a,6.73,.52,.96,limestone);
+  box(at(a)[0],.16,a,6.73,.52,.96,limestone);
   for(let s of [-1,1]){
    const u=3.22*s;
    const top=z=>height(z)-.76;
    if(j===4)continue;
-   const arc=t=>absolute(a+len*t,u,mix(.33,top(a+len*t),4*t*(1-t)));
+   const toe=z=>z>602?2.24:.33;
+   const arc=t=>absolute(a+len*t,u,mix(mix(toe(a),toe(a+len),t),top(a+len*t),4*t*(1-t)));
    for(let i=0;i<27;i++){
     let A=arc(i/27),B=arc((i+1)/27);
     bar(A,B,.48,.43,champagne,metal);

@@ -1,12 +1,18 @@
 # 华为练秋湖研发中心 · 三维漫游
 
-**[打开在线漫游](https://mrmc-sqz.github.io/LianqiuLake/)** · [彩虹桥站](https://mrmc-sqz.github.io/LianqiuLake/#station-D) · [贝壳站](https://mrmc-sqz.github.io/LianqiuLake/#station-H) · [中央站](https://mrmc-sqz.github.io/LianqiuLake/#station-C) · [八站路线和实拍对照](STATIONS.md)
+**[打开在线漫游](https://mrmc-sqz.github.io/LianqiuLake/)** · [彩虹桥站](https://mrmc-sqz.github.io/LianqiuLake/#station-D) · [贝壳站](https://mrmc-sqz.github.io/LianqiuLake/#station-H) · [中央站](https://mrmc-sqz.github.io/LianqiuLake/#station-C) · [八站路线和实拍对照](STATIONS.md) · [列车逐段对照](ROUTE.md)
 
 非官方三维游览作品。园区的建筑、地形、列车和扶梯均由代码建模。画面与站内路线供虚拟体验使用。
 
 离线游览时，解压或保留整个文件夹，双击 [index.html](index.html) 即可用 Chrome 或 Edge 离线游览。浏览器需要支持 WebGL。无需安装依赖或启动服务器。
 
 ![黄昏从东侧望向贝壳厅、拱桥和沿湖列车](assets/preview.jpg)
+
+## 从列车看园区
+
+[从春笋站看右侧窗](https://mrmc-sqz.github.io/LianqiuLake/#ride-E-right)，先看水面和坡上的砖楼，再穿过红砖拱廊到广场站。想看转弯和道岔，可以[从贝壳站看前窗](https://mrmc-sqz.github.io/LianqiuLake/#ride-H)。[沿线对照表](ROUTE.md)列出了八段行程的实拍时间和模型取舍。
+
+![从北边俯瞰广场站片区和临水广场](assets/west-court.jpg)
 
 ## 从站台乘自动扶梯
 
@@ -50,7 +56,7 @@
 
 1. **从东岸出发。** 初始视角右手边是贝壳厅，弧面玻璃和白色外壳延伸到水边，湖面倒影补全了球形。左手边的红色小火车沿着草坪轨道驶过。按 **1** 到月亮桥南侧，按住 **W** 向北过桥。
 2. **换到西侧。** 按 **M** 选择「三桥远眺」。左侧的红豆厅是一座中部微弯、两端收圆的横向展厅。由近及远能看到紫色单拱与交叉吊索、白色双拱和浅金色连续拱。点选「月亮桥」「彩虹桥」或「拱桥」可以上桥步行。
-3. **乘车看站台。** 按 **3** 上车，按 **C** 切换前排和跟车视角，按 **X** 换乘另一列车。地图上的红色 **01** 和 **02** 车标可直接选乘。两列车各有两节车厢，停靠八座站台，每站停留约 3 秒。
+3. **乘车看站台。** 按 **3** 上车，按 **C** 依次切换前排、右侧窗、左侧窗和跟车视角，按 **X** 换乘另一列车。地图上的红色 **01** 和 **02** 车标可直接选乘。两列车各有两节车厢，停靠八座站台，每站停留约 3 秒。
 4. **看全园布局。** 按 **V** 俯瞰八个片区，再按一次返回原处。乘车时切换俯瞰，列车会继续行进。也可以在地图中选择 A 至 H 各片区、步行点或地图空白处。
 
 ![从西侧看红豆厅、月亮桥与远处的彩虹桥](assets/bridges.jpg)
@@ -104,7 +110,8 @@
 - `terrain.js` 根据岸线、轨道和分区建立地形网格，计算楼宇基座、贴坡铺装和楼梯高度。
 - `grounds.js` 与 `bridges.js` 负责岸线、道路、桥梁和可行走表面。
 - `architecture.js`、`lakeside.js`、`town.js` 分别构建楼群、两座曲面展厅和水镇。
-- `tram.js` 生成轨道、列车并控制停站，`gardens.js` 生成园林。
+- `westCourt.js` 建造 F 区楼群、广场、草坡与站房两翼。
+- `tram.js` 生成轨道、列车并控制停站。`lineside.js` 建造跨线连廊、沿湖建筑、挡墙和道口。`gardens.js` 生成园林。
 - `stations.js`、`stationFronts.js` 和 `stationLinks.js` 建造站房、站台、广场入口、跨轨平台和出站通道。
 - `escalators.js` 生成自动扶梯与循环梯级。`transit.js` 处理乘梯、登车和预约下车。
 - `engine.js`、`atmosphere.js` 负责几何批处理、材质、光照、云层与湖面反射。

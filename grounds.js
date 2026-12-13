@@ -47,7 +47,7 @@ function landHere(x,z){
 function onLake(x,z){return !landHere(x,z)}
 // Cross-sections of the low, planted headlands at either end of the lake arcade.
 // Keep the same height function for the walkable surface and the grass mesh.
-const lakeBanks=[[1047,449.75,34.5,7.4,4.25],[1176.8,467.8,18,13,3.9]];
+const lakeBanks=[[1047,451.9,30,5.99,3.68],[1176.8,467.8,18,13,3.9]];
 function bankHeight(x,z,[cx,cz,rx,rz,h]){
  const d=((x-cx)/rx)**2+((z-cz)/rz)**2;
  return ground+h*max(0,1-d)**1.36
@@ -70,7 +70,7 @@ function floorAt(x,z,eye=0){
  for(const b of bridges){
   if(x>=b.minX&&x<=b.maxX&&z>=b.minZ&&z<=b.maxZ&&distToSegment(x,z,b.a,b.b)<b.w*.5-.27)return b.y
  }
- if(!landHere(x,z))return null;
+ if(!landHere(x,z))return westShoreLevel(x,z);
  return hillAt(x,z)
 }
 function shapeFloor(poly,y,col,mat=solid,holes=[]){

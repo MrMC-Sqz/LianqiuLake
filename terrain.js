@@ -1,9 +1,6 @@
 'use strict';
 // Sample a continuous closed spline, keeping the train under the A gallery.
-const routePoints=railLoop.slice(0,-1).map(([x,z])=>{
- if(z<485&&x>1110&&x<1200)z=mix(439.6,z,clamp((x-1163)/37,0,1));
- return V(x,0,z)
-});
+const routePoints=railLoop.slice(0,-1).map(([x,z])=>V(x,0,z));
 const loopCurve=new T.CatmullRomCurve3(routePoints,true);
 loopCurve.arcLengthDivisions=6000;
 const lengthRail=loopCurve.getLength();
@@ -99,7 +96,11 @@ function buildHeightField(){
   // towards the water at bridge landings and along the two level crossings.
   if(k==='F'){
    rise=bay*fade(x,114,189,375,444)*fade(z,256,295,467,553);
-   rise*=1-fade(x,290,316,405,421)*ramp(333,348,z)
+   // West forecourt and the inner square are above the rail cut. The
+   // waterfront hall stands on the lower quay, below the dry lawn.
+   rise*=1-fade(x,278,315,409,425)*ramp(333,349,z);
+   rise*=1-.66*fade(x,142,158,185,226)*ramp(370,335,z);
+   rise*=1-.57*fade(x,180,202,354,412)*ramp(333,305,z)
   }else if(k==='G'){
    rise=bay*fade(x,467,527,793,867)*fade(z,250,288,452,483);
    rise*=ramp(512,584,x);
@@ -167,6 +168,15 @@ function buildHeightField(){
   if(k==='E'&&z>=562&&z<=606&&x>=218&&x<=230){
    const channel=fade(x,218,221,226,230)*fade(z,562,568,596,605);
    rise=mix(rise,flights[2].profile(z-564)-ground-.48,channel)
+  }
+  if(k==='F'){
+   // The stairwell is below the plaza. Keep it clear up to the rear wall.
+   const hall=fade(z,364,379,403,418);
+   if(x<155)rise*=1-hall;
+   if(x>=154&&x<216)rise=mix(rise,4.44+2.06*ramp(170,195,x),fade(z,367,381,402,418)*ramp(214,192,x));
+   // A gently falling stepped lawn opens out to the inlet.
+   const garden=fade(x,232,250,280,301)*fade(z,378,387,403,411);
+   rise=mix(rise,6.5*ramp(295,252,x),garden)
   }
   gridHeights[i]=rise<.006?0:rise
  }

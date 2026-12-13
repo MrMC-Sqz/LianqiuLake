@@ -39,10 +39,14 @@ function makeCrown(){
 }
 const crown=makeCrown(),trunk=new T.CylinderGeometry(.49,1,1,7),bushGeom=new T.IcosahedronGeometry(1,1);
 const foliage=[0x77872d,0x799540,0x8c9d31,0xb1b13c,0x527c3e,0x466827,0x466c39,0xa5a32b,0xd69825,0xd76328];
+function aboveBridge(x,z,margin=0){
+ const b=crossings[2];
+ return z>=b.first-margin&&z<=b.last+margin&&abs(x-b.atZ(z).x)<b.w/2+margin
+}
 function tree(x,z,height=7.8,tone=pick(foliage),far=false){
  const h=height,y=hillAt(x,z)+.01,width=h*rnd(.29,.435),shape=rnd(.29,.45),bark=pick([0x564233,0x6b5746,0x66584b]);
  if(!far){
-  if(inStation(x,z,width*.94)||onStationPath(x,z,.86))return;
+  if(aboveBridge(x,z,width)||westPromenade(x,z,width*.42)||onPassingLine(x,z,width*.5)||inStation(x,z,width*.94)||onStationPath(x,z,.86))return;
   treePlan.push([x,z,width]);block(x,z,.37,.37,0,y+h*.62);
   shade(x,y,z,width*2.8);
   shade(x,y+.046,z,width*.98);
@@ -61,14 +65,14 @@ function tree(x,z,height=7.8,tone=pick(foliage),far=false){
  }
 }
 function shrub(x,z,r,color){
- if(inStation(x,z,r))return;
+ if(inStation(x,z,r)||aboveBridge(x,z,r)||onPassingLine(x,z,r))return;
  const y=hillAt(x,z),height=r*rnd(.55,.96);
  stamp(bushGeom,grass,color,x,y+height*.57,z,r,height,r*.9,rnd(0,PI));
  stamp(crown,leaves,tint(color,1.22),x,y+height*.72,z,r*1.06,height*1.05,r,rnd(0,PI));
  shade(x,y,z,r*3.3)
 }
 function flowers(x,z,r){
- if(inStation(x,z,r))return;
+ if(inStation(x,z,r)||aboveBridge(x,z,r)||onPassingLine(x,z,r))return;
  const tone=pick([0xffe99a,0xe99998,0xe0442f,0xffb538,0xefe0db]);
  flowerPlan.push([x,z,r]);shrub(x,z,r,0x628733);
  for(let j=0;j<24;j++){
@@ -79,7 +83,7 @@ function flowers(x,z,r){
  }
 }
 function gardens(){
- const free=(x,z,r)=>!(x>211&&x<230&&z>552&&z<616)&&landHere(x,z)&&!nearTrack(x,z,r+1.83)&&!obstructed(x,hillAt(x,z)+1.7,z,r)&&!(z<448&&x>937&&x<1254)&&!(abs(crossings[1].atZ(z).x-x)<6.5)&&!(abs(x-969)<5&&abs(z-580)<32)&&!(abs(x-crossings[0].atZ(z).x)<5.6&&abs(z-494)<46);
+ const free=(x,z,r)=>!westPromenade(x,z,r)&&!onPassingLine(x,z,r)&&!(x>211&&x<230&&z>552&&z<616)&&landHere(x,z)&&!nearTrack(x,z,r+1.83)&&!obstructed(x,hillAt(x,z)+1.7,z,r)&&!(z<448&&x>937&&x<1254)&&!(abs(crossings[1].atZ(z).x-x)<6.5)&&!aboveBridge(x,z,r)&&!(abs(x-crossings[0].atZ(z).x)<5.6&&abs(z-494)<46);
  const onPath=(x,z)=>streets.some(([a,b,w])=>x>=min(a[0],b[0])-w&&x<=max(a[0],b[0])+w&&z>=min(a[1],b[1])-w&&z<=max(a[1],b[1])+w&&distToSegment(x,z,a,b)<w*.57);
  for(const [a,b,w] of streets){
   const len=hypot(b[0]-a[0],b[1]-a[1]);
@@ -430,3 +434,31 @@ function slopeGardens(){
  }
 }
 slopeGardens();
+
+// Clipped beds along the lower rail and staked saplings in the open courts.
+function railGarden(){
+ for(const [index,start,end,side,offset] of [
+  [5,-57,-29,-1,3.8],[5,29,49,1,3.54],[5,86,127,1,4.65],
+  [5,154,190,1,3.86],[5,287,323,1,5.12],[6,119,161,1,4.52],
+  [7,-63,-33,1,6.48],[0,-85,-56,1,4.01],[0,78,106,-1,3.98],
+  [1,44,77,-1,3.6],[2,62,83,-1,4.82],[3,-79,-53,1,4.31],[3,75,104,1,4.41]
+ ]){
+  for(let u=start;u<end;u+=1.31){
+   const d=stops[index].centre+u,v=(offset+.37*cos(u*.27))*side;
+   const [x,,z]=railEdge(d,v,0);
+   if(!landHere(x,z)||nearTrack(x,z,2.9)||inStation(x,z,1)||onPassingLine(x,z,.77)||aboveBridge(x,z,.83)||obstructed(x,hillAt(x,z)+.54,z,1.27))continue;
+   shrub(x,z,.81+.12*cos(u),u%4<2?0x547037:0x668342);
+   if(cos(u*.38)>.7)flowers(x,z,.48)
+  }
+ }
+ for(const [x,z] of [[191,505],[210,503],[221,497],[238,506],[252,528],[259,534],[290,531],[312,510],[325,493],[195,318],[318,392],[179,378],[186,380],[200,379],[220,379]]){
+  if(!landHere(x,z)||obstructed(x,hillAt(x,z)+1.2,z,1.5)||westPromenade(x,z,.5))continue;
+  tree(x,z,6.72+.47*cos(x),0x648334);
+  const y=hillAt(x,z);
+  for(let j=0;j<3;j++){
+   const u=x+cos(TAU*j/3),v=z+sin(TAU*j/3);
+   rod([u,hillAt(u,v),v],[x,y+2.32,z],.075,.075,0x92764f)
+  }
+ }
+}
+railGarden();

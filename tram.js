@@ -8,43 +8,101 @@ function trainPose(d){
  return {x,z,angle:Math.atan2(c-a,e-b)}
 }
 
-// Embedded rails, grass bed, concrete strips on short water crossings.
-function tracks(){
- const n=Math.ceil(lengthRail/1.15);
- let pier=0;
- for(let j=0;j<n;j++){
-  const [x,z]=railPoint(j*lengthRail/n),[a,b]=railPoint((j+1)*lengthRail/n);
-  const wet=!landHere(x,z),angle=Math.atan2(a-x,b-z);
-  const ux=cos(angle),uz=-sin(angle),y=2.574;
-  if(wet){
-   link([x,z],[a,b],4.96,2.426,ivory);
-   if(pier++%8===0)cyl(x,1.07,z,.82,2.18,limestone)
-  }
-  bar([x,y-.084,z],[a,y-.084,b],3.62,.19,wet?0x929285:0x72903c,wet?paving:grass,false);
-  for(const side of [-1,1]){
-   const X=ux*side,Z=uz*side;
-   const line=(u,H,w,h,c,m)=>bar([x+X*u,H,z+Z*u],[a+X*u,H,b+Z*u],w,h,c,m,false);
-   line(.78,2.603,.18,.063,0x484638,solid);
-   line(.78,2.65,.087,.074,0xbcbcb5,metal);
-   if(wet){
-    line(2.32,2.5,.18,.28,ivory,solid);line(2.32,3.43,.075,.076,0x917757,metal);
-    line(2.32,2.99,.04,.04,iron,metal);
-    box(x+X*2.32,2.99,z+Z*2.32,.068,.86,.068,iron)
-   }else if(j%21===0&&!(side===1&&stops.some(st=>abs(j*lengthRail/n-st.centre)<14.6))){
-    cyl(x+2*X,2.69,z+2*Z,.085,.58,0x504940);
-    cyl(x+2*X,2.95,z+2*Z,.09,.15,cream,lightMat)
+// Distances here are relative to each platform centre. Positive lateral
+// offsets always face the lake (the right side of the clockwise train).
+const sidings=[
+ {station:0,from:-59,to:52,spread:3.51,taper:17},
+ {station:2,from:-69,to:53,spread:3.62,taper:21},
+ {station:6,from:-62,to:72,spread:3.73,taper:21}
+];
+function railEdge(d,offset,h){
+ const {x,z,angle}=trainPose(d);
+ return [x-offset*cos(angle),h,z+offset*sin(angle)]
+}
+function turnDistance(d,c){return wrapRail(d-c+lengthRail/2)-lengthRail/2}
+function pavedRail(d){
+ return [[0,-36,51],[1,-15,15],[2,-20,20],[3,-18,18],[5,-13,13]].some(([i,l,r])=>{
+  const gap=turnDistance(d,stops[i].centre);
+  return gap>l&&gap<r
+ })
+}
+const passingBeds=[];
+function onPassingLine(x,z,r=0){
+ return passingBeds.some(([X,Z])=>abs(X-x)<2.45+r&&abs(Z-z)<2.45+r)
+}
+function trackLinks(){
+ for(const {station,from,to,spread,taper} of sidings){
+  const c=stops[station].centre;
+  const offset=u=>spread*grade(min(u-from,to-u)/taper);
+  const point=(u,s,y)=>railEdge(c+u,s+offset(u),y);
+  for(let u=from;u<to;u++){
+   const [x,,z]=point(u,0,0);
+   passingBeds.push([x,z]);
+   const stone=pavedRail(c+u+.5);
+   if(offset(u)>.11){
+    const edge=(t,y)=>[railEdge(c+t,1.66,y),point(t,1.72,y)];
+    ribbon([edge(u,2.581),edge(u+1,2.581)],stone?0xd5cbbc:0x759847,stone?paving:grass,false)
+   }
+   for(const s of [-1,1]){
+    if(offset(u+.5)<.065)continue;
+    const gauge=s*.78;
+    for(const [h,w,H,col,m] of [[2.604,.17,.052,0x454c48,solid],[2.649,.088,.072,0xbabcb7,metal]]){
+     bar(point(u,gauge,h),point(u+1,gauge,h),w,H,col,m,false)
+    }
+    if(abs(offset(u)-1.56)<.53){
+     const a=railEdge(c+u,gauge-.19*s,2.633),b=railEdge(c+u+1,gauge-.19*s,2.633);
+     bar(a,b,.089,.063,iron,metal)
+    }
    }
   }
  }
 }
+// Sample each end of both rails on its own normal. This avoids the gaps
+// between straight chords on tight bends. The active train takes the main.
+function tracks(){
+ const n=Math.ceil(lengthRail/1.13),step=lengthRail/n;
+ let pier=0;
+ for(let j=0;j<n;j++){
+  const d=j*step,[x,z]=railPoint(d),[a,b]=railPoint(d+step);
+  const wet=!landHere(x,z),paved=pavedRail(d+step*.5);
+  if(wet){
+   link([x,z],[a,b],4.96,2.426,ivory);
+   if(pier++%8===0)cyl(x,1.07,z,.82,2.18,limestone)
+  }
+  bar([x,2.49,z],[a,2.49,b],3.62,.19,paved?0xd4cabc:wet?0xa09c91:0x72903c,paved||wet?paving:grass,false);
+  for(const side of [-1,1]){
+   const pt=(u,h)=>railEdge(d,-side*u,h);
+   const line=(u,H,w,h,c,m)=>bar(pt(u,H),railEdge(d+step,-side*u,H),w,h,c,m,false);
+   line(.78,2.603,.18,.063,0x484638,solid);
+   line(.78,2.65,.087,.074,0xbcbcb5,metal);
+   if(wet){
+    line(2.32,2.5,.18,.28,ivory,solid);line(2.32,3.43,.075,.076,0x917757,metal);
+    line(2.32,2.99,.04,.04,iron,metal);box(...pt(2.32,2.99),.068,.86,.068,iron)
+   }else if(j%21===0&&!paved&&!stops.some(st=>abs(turnDistance(d,st.centre))<18)&&
+     !(side===-1&&sidings.some(s=>abs(turnDistance(d,stops[s.station].centre))<76))){
+    cyl(...pt(2.19,2.69),.085,.58,0x504940);
+    cyl(...pt(2.19,2.95),.09,.15,cream,lightMat)
+   }
+  }
+ }
+ trackLinks()
+}
 // The stopping reference is the centre of the leading car, not the platform.
 function stations(){
- for(const [x,z,name] of [[668,387,'红豆'],[949,469,'贝壳'],[1111,440,'孔桥'],[1237,579,'水镇'],[947,611,'中央'],[642,536,'彩虹桥'],[322,616,'春笋'],[139,391,'广场']]){
+ // Locate the platform independently of the length of the rest of the loop.
+ // Refine the nearest arc distance to avoid metre-wide jumps after regrading.
+ for(const [x,z,name] of [[668,387,'红豆'],[949.27,469.07,'贝壳'],[1111,439.55,'孔桥'],[1240.68,579.38,'水镇'],[948.18,611.28,'中央'],[641.76,536.41,'彩虹桥'],[321.32,615.22,'春笋'],[138,391,'广场']]){
+  const stride=lengthRail/(trackLine.length-1);
   let best=Infinity,centre=0;
   trackLine.forEach(([X,Z],k)=>{
    const gap=hypot(X-x,Z-z);
-   if(gap<best){best=gap;centre=k*lengthRail/1000}
+   if(gap<best){best=gap;centre=k*stride}
   });
+  const gap=d=>{const [X,Z]=railPoint(d);return (X-x)**2+(Z-z)**2};
+  for(let step=stride/2;step>.001;step/=2){
+   if(gap(centre-step)<gap(centre))centre-=step;
+   else if(gap(centre+step)<gap(centre))centre+=step
+  }
   stops.push({name:name+'站',centre,d:wrapRail(centre+carGap/2-(name==='孔桥'?5.5:0))})
  }
  stops.sort((a,b)=>a.d-b.d)
@@ -94,6 +152,13 @@ function carriage(lead,id){
    stamp(windowGeometry,solid,0x272627,s*1.427,2.263,z,w,1.283,1,s*PI/2,false);
    stamp(windowGeometry,trainWindow,0x1d3946,s*1.439,2.263,z,w-.094,1.18,1,s*PI/2,false)
   }
+  // Interior window reveals and a laminated timber sill.
+  for(const z of [-.675,.745,2.173]){
+   box(s*1.386,2.24,z,.099,1.31,.089,0x49352d);
+   box(s*1.334,2.24,z,.016,1.31,.028,0x9c7959,metal)
+  }
+  box(s*1.339,1.626,0,.23,.067,10.2,0x815137);
+  box(s*1.367,2.862,0,.144,.073,10.2,0x71564b);
   for(let k of [-1,1]){
    const z=(lead?-1:1)*2.713+k*.305;
    box(1.423*s,1.93,z,.04,2.36,.589,0xb41319);

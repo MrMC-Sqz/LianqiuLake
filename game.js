@@ -1,6 +1,6 @@
 'use strict';
 flushGrading();bake();
-let lastPOI=-1,mode='fly',yaw=0,pitch=0,zoomFov=58,chase=false,lookOffset=0,elapsed=0;
+let lastPOI=-1,mode='fly',yaw=0,pitch=0,zoomFov=58,chase=false,windowSide=0,lookOffset=0,elapsed=0;
 let travel=0,last=0,uiTimer=0,drag=null,stickId=null,stepPhase=0;
 const keys=new Set(),joy={x:0,y:0},velocity=V();
 function release(){
@@ -72,7 +72,7 @@ function switchMode(next,silent=false){
   }
   zoomFov=58
  }else{
-  lookOffset=0;pitch=-.035;zoomFov=78;chase=false;
+  lookOffset=0;pitch=-.035;zoomFov=78;chase=false;windowSide=0;
   rideView()
  }
  updateMode();
@@ -88,14 +88,14 @@ function fitOverview(){
 function toggleOverview(){
  resetTransit();
  if(lastPOI!==14){
-  previousView={position:cam.position.clone(),mode,lastPOI,yaw,pitch,zoomFov,chase,lookOffset};
+  previousView={position:cam.position.clone(),mode,lastPOI,yaw,pitch,zoomFov,chase,windowSide,lookOffset};
   go(14);return
  }
  if(!previousView){go(4);return}
  const saved=previousView;previousView=null;
  lastPOI=saved.lastPOI;
  switchMode(saved.mode,true);
- ({yaw,pitch,zoomFov,chase,lookOffset}=saved);
+ ({yaw,pitch,zoomFov,chase,windowSide,lookOffset}=saved);
  if(mode==='ride')rideView();
  else cam.position.copy(saved.position);
  updateMode();updatePlace();drawMaps();compass()
@@ -157,14 +157,20 @@ function rideView(){
   chaseTilt=-Math.atan2(height-4.96,hypot(target.x-cam.position.x,target.z-cam.position.z));
  }else{
   const car=riding().cars[0],a=car.rotation.y;
-  cam.position.set(car.position.x+5.584*sin(a)+.825*cos(a),5.067,car.position.z+5.584*cos(a)-.825*sin(a));
-  yaw=PI-a+lookOffset
+  // The side panes face outwards. Sit just inside the second passenger
+  // window so the actual reveals and sill enter the view when turning.
+  const along=windowSide?.034:5.584,across=windowSide?-.866*windowSide:.825;
+  cam.position.set(car.position.x+along*sin(a)+across*cos(a),windowSide?4.91:5.067,car.position.z+along*cos(a)-across*sin(a));
+  yaw=PI-a+lookOffset+windowSide*PI/2
  }
 }
 function rideSwitch(){
  if(mode!=='ride')return;
- chase=!chase;lookOffset=0;pitch=chase?.15:-.035;
- zoomFov=chase?65:78;updateMode()
+ if(chase)chase=false;
+ else if(windowSide===-1){windowSide=0;chase=true}
+ else windowSide=windowSide?-1:1;
+ lookOffset=0;pitch=chase?.15:windowSide?.037:-.035;
+ zoomFov=chase?65:windowSide?67:78;rideView();updateMode()
 }
 $('rideCam').onclick=rideSwitch;
 function nextTrain(){
@@ -383,7 +389,25 @@ function resize(){
  if($('guide').open)drawMaps(true)
 }
 window.addEventListener('resize',resize);resize();
+// A shared ride link starts the lead set at a particular platform. Keep
+// the second one half a circuit away, with its own next stop and dwell.
 function followStationLink(){
+ const from=location.hash.match(/^#ride-([A-H])(?:-(right|left))?$/i);
+ if(from){
+  $('manual').close();$('guide').close();
+  const idx=from[1].toUpperCase().charCodeAt(0)-65;
+  rideIndex=0;
+  const d=stops[idx].d,other=wrapRail(d+lengthRail/2);
+  const next=stops.findIndex(s=>s.d>other);
+  Object.assign(fleet[0],{idx,distance:d,speed:0,hold:2.5});
+  Object.assign(fleet[1],{idx:next===-1?0:next,distance:other,speed:10,hold:0});
+  moveTrain(0);go(2);daylight(0);
+  if(from[2]){
+   rideSwitch();
+   if(from[2].toLowerCase()==='left')rideSwitch()
+  }
+  return true
+ }
  const match=location.hash.match(/^#station-([A-H])$/i);
  if(!match)return false;
  $('manual').close();$('guide').close();
